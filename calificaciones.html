@@ -1008,7 +1008,7 @@ function render(){if(S.hoja==='RES'&&!resAbre())S.hoja='DIAG';lvSiCambio();persi
   if(h==='RES')v=vistaResumen();else if(h==='DIAG')v=vistaDiag();
   else if(EST[h]==='apagado')v='<div class="card"><div class="hint">Cuando el director cierre el periodo anterior, esta hoja despierta sola: te llega un archivito de actualización y se abre aquí, con todo lo cerrado en solo lectura.</div></div>';
   else v=(S.sub==='obs')?vistaObs(h):(S.sub==='ina'?vistaIna(h):vistaCalifs(h));
-  if(EST[3]==='blindado'&&(h==='3'||h==='RES'))v=acuseCard()+v; /* Ladrillo447 */
+  if(EST[1]==='blindado'&&EST[2]==='blindado'&&EST[3]==='blindado'&&(h==='3'||h==='RES'))v=acuseCard()+v; /* Ladrillo447 */ /* Ladrillo789 */
   $("#vista").innerHTML=v;}
 function guardado(){var s=$("#save");s.textContent="guardando…";clearTimeout(guardado.t);guardado.t=setTimeout(function(){persistir()},300)}
 /* ===== eventos ===== */
