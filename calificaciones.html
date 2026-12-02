@@ -110,7 +110,7 @@ table.mx{border-collapse:separate;border-spacing:0;width:100%;font-size:.86em}
 .ob-lim[data-listo="1"]{background:#fff0f1;border-color:var(--rojo);color:var(--rojo)}
 .ob-lim.ob-und{background:#eaf5f0;border-color:var(--verde);color:var(--verde)}
 @media print{.ob-lim,.ob-barra{display:none!important}}
-textarea.ob{width:100%;border:1px solid var(--line);border-radius:12px;padding:10px 12px;font-family:inherit;font-size:.9em;min-height:74px;resize:vertical;margin-top:6px;background:#faf7f8}
+textarea.ob{text-transform:uppercase;width:100%;border:1px solid var(--line);border-radius:12px;padding:10px 12px;font-family:inherit;font-size:.9em;min-height:74px;resize:vertical;margin-top:6px;background:#faf7f8}
 textarea.ob.pasa{border-color:var(--rojo);background:#fff0f1}textarea.ob:disabled{background:#f3f0f2}
 .cnt{font-size:.74em;color:var(--mute);text-align:right}.cnt.pasa{color:var(--rojo);font-weight:800}
 .graf-top{display:grid;grid-template-columns:1fr;gap:12px}
@@ -562,7 +562,7 @@ document.addEventListener('change',function(e){var c=e.target;if(c&&c.id==='ortS
 function vistaObs(p){
   var dis=!editable(p),h='<div class="card"><div class="hint"><b>Observaciones</b>: fortalezas · áreas de mejora · recomendaciones al alumno · recomendaciones al tutor. Máximo <b>'+D.tope_obs+' caracteres sin contar los espacios</b>: si te pasas, la página te avisa, pero no te corta.</div>'+obBarra(p,dis)+ortBarra();
   D.alumnos.forEach(function(a){var t=pcap(p).obs[a.id]||'',n=sinEsp(t),pasa=n>D.tope_obs,off=dis||a.es_baja;
-    h+='<div class="al" style="display:block"><div class="nm">'+numAl(a)+esc(a.nombre)+tagsAl(a)+obBtn(p,a,off)+'</div><textarea class="ob'+(pasa?' pasa':'')+'" data-o="'+a.id+'" placeholder="Sin observación" spellcheck="'+(ORT?'true':'false')+'" lang="es-MX" autocapitalize="sentences" '+(off?'disabled':'')+'>'+esc(t)+'</textarea>'+
+    h+='<div class="al" style="display:block"><div class="nm">'+numAl(a)+esc(a.nombre)+tagsAl(a)+obBtn(p,a,off)+'</div><textarea class="ob'+(pasa?' pasa':'')+'" data-o="'+a.id+'" placeholder="Sin observación" spellcheck="'+(ORT?'true':'false')+'" lang="es-MX" autocapitalize="characters" '+(off?'disabled':'')+'>'+esc(t)+'</textarea>'+
       '<div class="cnt'+(pasa?' pasa':'')+'" id="c-'+a.id+'">'+(pasa?'⚠️ TE PASASTE POR '+(n-D.tope_obs)+' — RECORTA':n+' / '+D.tope_obs)+'</div></div>';});
   return h+'</div>';}
 function zonaCol(v){return (v===''||v==='- - -')?'':(semNivel(Number(v))==='riesgo'?'#c0392b':semNivel(Number(v))==='satisf'?'#b07a14':'#1e8449');}
@@ -1032,9 +1032,10 @@ document.addEventListener('click',function(e){
   if(t.dataset.ip!==undefined)setFal(p,t.dataset.ip,me.n,Math.min(me.dias,(getFal(p,t.dataset.ip,me.n)||0)+1));
   if(t.dataset.im!==undefined)setFal(p,t.dataset.im,me.n,Math.max(0,getFal(p,t.dataset.im,me.n)-1));
   guardado();render();});
+document.addEventListener('compositionend',function(e){var el=e.target;if(el&&el.dataset&&el.dataset.o!==undefined)el.dispatchEvent(new Event('input',{bubbles:true}))});/* Ladrillo784 */
 document.addEventListener('input',function(e){var el=e.target;
   if(el.id==='q'){S.q=el.value;var pos=el.selectionStart;render();var q=$('#q');q.focus();q.setSelectionRange(pos,pos);return}
-  if(el.dataset.o!==undefined){OBUNDO=null;var _u=$('#obUndo');if(_u)_u.style.display='none';var p=S.hoja;pcap(p).obs[el.dataset.o]=el.value;var n=sinEsp(el.value),pasa=n>D.tope_obs;
+  if(el.dataset.o!==undefined){OBUNDO=null;var _u=$('#obUndo');if(_u)_u.style.display='none';var p=S.hoja;var _v=el.value.toUpperCase();if(!e.isComposing&&el.value!==_v){var _s=el.selectionStart,_f=el.selectionEnd;el.value=_v;try{el.setSelectionRange(_s,_f)}catch(x){}}pcap(p).obs[el.dataset.o]=_v;var n=sinEsp(_v),pasa=n>D.tope_obs;/* Ladrillo784 */
     var c=$('#c-'+el.dataset.o);c.textContent=pasa?'⚠️ TE PASASTE POR '+(n-D.tope_obs)+' — RECORTA':n+' / '+D.tope_obs;c.className='cnt'+(pasa?' pasa':'');el.className='ob'+(pasa?' pasa':'');obRefresca();guardado();}});
 function dhTxt(n){return n===1?'1 día hábil':n+' días hábiles'}
 function falExcede(p){var n=0;activos().forEach(function(a){mesesP(p).forEach(function(me){var v=getFal(p,a.id,me.n);if(v!==null&&v>me.dias)n++})});return n}
@@ -1103,7 +1104,7 @@ function cuerpoEnvioDiag(){var o={tipo:'envio',pagina:PAGE_ID,grupo:D.grupo.grad
   D.alumnos.forEach(function(a){var dg={};colsDiag().forEach(function(c){dg[c.id]=getDiag(a.id,c.id)});o.alumnos.push({curp:a.id,diag:dg})});return o}
 function cuerpoEnvio(p){if(p==='DIAG')return cuerpoEnvioDiag();var o={tipo:'envio',pagina:PAGE_ID,grupo:D.grupo.grado+D.grupo.letra,ciclo:D.ciclo,periodo:Number(p),actualizacion:D.actualizacion,docente:D.docente,enviado:new Date().toISOString(),alumnos:[]};
   D.alumnos.forEach(function(a){var cal={};D.materias.forEach(function(m){cal[m.id]=getCal(p,a.id,m.id)});var fal={};mesesP(p).forEach(function(me){fal[me.n]=getFal(p,a.id,me.n)});
-    o.alumnos.push({curp:a.id,cal:cal,faltas:fal,obs:(pcap(p).obs[a.id]||'')});});return o;}
+    o.alumnos.push({curp:a.id,cal:cal,faltas:fal,obs:String(pcap(p).obs[a.id]||'').replace(/\s+/g,' ').trim()/* Ladrillo786 */.toUpperCase()/* Ladrillo787 */});});return o;}
 function archivitoEnvio(p){var c=cuerpoEnvio(p);return JSON.stringify({huella:huella(JSON.stringify(c)),cuerpo:c});}
 function nombreEnvio(p){return 'SIGEA_'+D.grupo.grado+D.grupo.letra+'_'+(p==='DIAG'?'DIAG':'P'+p)+'_envio_act'+D.actualizacion+'.txt';}
 /* EL JUEZ DE LA CORONA (simulado): lo mismo que hoy revisa el importador con el Excel */
