@@ -1077,7 +1077,7 @@ function salirSesion(){sheet('<h3 style="margin:0 0 8px">🚪 Cerrar sesión</h3
   $('#csSi').onclick=function(){try{var ks=[];for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i);if(k&&(k.indexOf('sigea_web_')===0||k.indexOf('sigea_av_')===0||k.indexOf('sigea_sala_')===0))ks.push(k);}ks.forEach(function(k){localStorage.removeItem(k);});sessionStorage.removeItem('sigea_sala_dentro');}catch(e){}location.replace('index.html#adios');};}
 $("#sheetBg").onclick=function(e){if(e.target.id==='sheetBg')cerrar()};
 $("#barBtn").onclick=function(){var h=S.hoja;if(EST[h]==='enviado')return recibo(h);if(EST[h]==='blindado'&&h!=='RES')return reciboOficial(h);revisar(h);};
-function revisar(p){if(p==='DIAG')return revisarDiag();var f=faltanCal(p),iv=falVacias(p),oe=obsEscritas(p),ex=falExcede(p);
+function revisar(p){if(p==='DIAG')return revisarDiag();var f=faltanCal(p),iv=falVacias(p),oe=obsEscritas(p),ex=falExcede(p),ob=obsFaltan(p);/* Ladrillo810 */
   var h='<h2>Revisa antes de enviar · Periodo '+p+'</h2><p>El botón de enviar se enciende cuando no falte ninguna calificación.</p>';
   D.campos.forEach(function(c){h+='<div class="rvh">'+esc(c.nombre)+'</div>';
     matsDeCampo(c.id).forEach(function(m){var fm=faltanMat(p,m.id);
@@ -1085,15 +1085,21 @@ function revisar(p){if(p==='DIAG')return revisarDiag();var f=faltanCal(p),iv=fal
   h+='<div class="rvh">INASISTENCIAS Y OBSERVACIONES</div>';
   if(ex>0)h+='<button class="rv mal" data-goina="1"><span>Inasistencias que pasan de los días hábiles</span><span class="r">'+ex+(ex===1?' casilla':' casillas')+' ›</span></button>';
   h+=iv===0?'<div class="rv ok"><span>Inasistencias</span><span class="r">✓ completas</span></div>':'<button class="rv" data-goina="1" style="border-color:#e3c677;background:#fffbea"><span>Inasistencias</span><span class="r" style="color:#7a5a00">'+iv+' casillas vacías ›</span></button>';
-  h+='<div class="rv ok"><span>Observaciones</span><span class="r">'+oe+' escritas</span></div>';
+  h+=ob===0?'<div class="rv ok"><span>Observaciones</span><span class="r">✓ completas</span></div>':'<button class="rv" data-goobs="1" style="border-color:#e3c677;background:#fffbea"><span>Observaciones</span><span class="r" style="color:#7a5a00">faltan '+ob+' ›</span></button>';/* Ladrillo810: antes solo decia cuantas habia escritas */
   h+='<div style="display:flex;gap:10px;margin-top:14px"><button class="btn gris" id="shC" style="flex:1">Seguir capturando</button><button class="btn verde" id="shE" style="flex:1.4" '+((f>0||ex>0)?'disabled':'')+'>📤 Enviar</button></div>';
   sheet(h);$('#shC').onclick=cerrar;
-  $('#shE').onclick=function(){if(iv>0)pregCero(p,iv);else confirmaEnviar(p)};
+  $('#shE').onclick=function(){var sig=function(){if(iv>0)pregCero(p,iv);else confirmaEnviar(p)};if(ob>0)pregObs(p,ob,sig);else sig()};/* Ladrillo810: doble juez, primero observaciones y luego ceros */
   document.querySelectorAll('[data-go]').forEach(function(b){b.onclick=function(){cerrar();var pr=b.dataset.go.split('|');S.sub='cal';S.campo=parseInt(pr[0],10);render();
     var prim=null;activos().some(function(a){if(getCal(p,a.id,parseInt(pr[1],10))===null){prim=a.id;return true}});
     var el=document.querySelector('.vista-lista .gi[data-a="'+prim+'"][data-m="'+pr[1]+'"]')||document.querySelector('.vista-matriz .gi[data-a="'+prim+'"][data-m="'+pr[1]+'"]');
     if(el){el.scrollIntoView({block:'center',behavior:'smooth'});setTimeout(function(){el.focus()},350)}}});
-  var gi=document.querySelector('[data-goina]');if(gi)gi.onclick=function(){cerrar();S.sub='ina';render()};}
+  var gi=document.querySelector('[data-goina]');if(gi)gi.onclick=function(){cerrar();S.sub='ina';render()};var go=document.querySelector('[data-goobs]');if(go)go.onclick=function(){cerrar();S.sub='obs';render()};/* Ladrillo810 */}
+/* Ladrillo810 - INICIO. AVISO DE OBSERVACIONES QUE FALTAN (solo avisa, no impide enviar; las bajas no cuentan porque no se les captura) */
+function obsFaltan(p){var n=0;activos().forEach(function(a){if(!(pcap(p).obs[a.id]||'').trim())n++});return n}
+function pregObs(p,n,sig){sheet('<h2>👑 La corona pregunta</h2><p>'+(n===1?'Falta <b>1 observación</b>':'Faltan <b>'+n+' observaciones</b>')+'. Puedes enviar así, pero ya no podrás agregarlas después de enviar. ¿Quieres revisarlas antes?</p><div style="display:flex;flex-direction:column;gap:8px"><button class="btn verde" id="o1">Sí, enviar así</button><button class="btn gris" id="o2">No, voy a escribirlas</button></div>');
+  $('#o1').onclick=function(){sig()};
+  $('#o2').onclick=function(){cerrar();S.sub='obs';render()};}
+/* Ladrillo810 - FIN */
 function pregCero(p,n){sheet('<h2>👑 La corona pregunta</h2><p>Hay <b>'+n+' casillas de inasistencias vacías</b>. Una casilla vacía no es lo mismo que cero faltas, así que antes de enviar necesito que tú lo confirmes.</p><div style="display:flex;flex-direction:column;gap:8px"><button class="btn verde" id="z1">Sí, llenar con 0 y enviar</button><button class="btn gris" id="z2">No, voy a revisarlas</button></div>');
   $('#z1').onclick=function(){activos().forEach(function(a){mesesP(p).forEach(function(me){if(getFal(p,a.id,me.n)===null)setFal(p,a.id,me.n,0)})});confirmaEnviar(p)};
   $('#z2').onclick=function(){cerrar();S.sub='ina';render()};}
