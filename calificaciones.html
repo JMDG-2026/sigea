@@ -986,8 +986,8 @@ function renderChrome(){
   if(h==='DIAG'){var ed=EST.DIAG;av=ed==='abierto'?'<div class="aviso azul">✍️ Captura con calma: la página guarda tu avance sola. '+(envWeb()?'También se respalda en la bodega.':'De vez en cuando usa <b>⋯ → Guardar mi avance</b> para tener un respaldo que sí puedas ver.')+'</div>':(ed==='enviado'?'<div class="aviso azul">📤 <b>Diagnóstico enviado (provisional).</b> Se vuelve definitivo cuando el director lo acepte y lo blinde. Si la corona lo rechaza, una actualización lo reabre sin perder lo que capturaste.</div>':'<div class="aviso oro">🔒 <b>Diagnóstico blindado</b> por el director. Solo lectura: lo que ves ya está en el SIGEA.</div>')}
   else if(h==='RES')av='';
   else{var e=EST[h];
-    if(e==='blindado')av='<div class="aviso oro">🔒 <b>Periodo '+h+' blindado</b> por el director. Solo lectura. Si hay que corregir algo, el director lo hace y te llega una actualización.</div>';
-    else if(e==='enviado')av='<div class="aviso azul">📤 <b>Periodo '+h+' enviado (provisional).</b> Se vuelve definitivo cuando el director lo acepte y lo blinde. Si la corona lo rechaza, una actualización lo reabre sin perder lo que capturaste.</div>';
+    if(e==='blindado')av=solCierra(h)?'<div class="aviso oro">🔒 <b>Periodo '+h+' oficializado.</b> Solo lectura. Para corregirlo, habla con el director.</div>':(envWeb()?'<div class="aviso oro">🔒 <b>Periodo '+h+' blindado</b> por el director. Solo lectura. Si necesitas corregir algo, solicita que lo reabran.</div>':'<div class="aviso oro">🔒 <b>Periodo '+h+' blindado</b> por el director. Solo lectura. Si hay que corregir algo, el director lo hace y te llega una actualización.</div>');   /* Ladrillo805 */
+    else if(e==='enviado')av=solCierra(h)?'<div class="aviso azul">📤 <b>Periodo '+h+' enviado.</b> Ya quedó oficializado: para corregirlo, habla con el director.</div>':(envWeb()?'<div class="aviso azul">📤 <b>Periodo '+h+' enviado (provisional).</b> Se vuelve definitivo cuando el director lo acepte y lo blinde. Si necesitas corregir algo, solicita que lo reabran.</div>':'<div class="aviso azul">📤 <b>Periodo '+h+' enviado (provisional).</b> Se vuelve definitivo cuando el director lo acepte y lo blinde. Si la corona lo rechaza, una actualización lo reabre sin perder lo que capturaste.</div>');   /* Ladrillo805 */
     else if(e==='apagado')av='<div class="aviso">🌙 <b>Periodo '+h+' dormido.</b> '+D.razon[h]+'</div>';
     else av='<div class="aviso azul">✍️ Captura con calma: la página guarda tu avance sola en este teléfono o laptop. '+(envWeb()?'También se respalda en la bodega.':'De vez en cuando usa <b>⋯ → Guardar mi avance</b> para tener un respaldo que sí puedas ver.')+'</div>';}
   av+='<div id="solBox">'+solPieza(h)+'</div>';   /* Ladrillo803: el boton de solicitar que reabran el periodo */
@@ -1094,13 +1094,14 @@ function pregCero(p,n){sheet('<h2>👑 La corona pregunta</h2><p>Hay <b>'+n+' ca
   $('#z2').onclick=function(){cerrar();S.sub='ina';render()};}
 /* Ladrillo803 - INICIO. SOLICITAR QUE EL DIRECTOR REABRA UN PERIODO. La solicitud NO reabre nada: le llega al director y el decide con su clave. */
 var SOLP={};
+function solCierra(h){var p=parseInt(h,10);return (p>=1&&p<=3)&&(EST[3]==='blindado'||(p<3&&(EST[p+1]==='enviado'||EST[p+1]==='blindado')));}   /* Ladrillo805: periodo oficializado (se envio el siguiente, o el P3 esta blindado) */
 function solPieza(h){
   var p=parseInt(h,10),e,cerrado;
   if(!(p>=1&&p<=3)||!envWeb())return '';
   e=EST[p];
   if(e!=='enviado'&&e!=='blindado')return '';
-  cerrado=(EST[3]==='blindado')||(p<3&&(EST[p+1]==='enviado'||EST[p+1]==='blindado'));
-  if(cerrado)return '<div class="aviso" style="margin-top:8px">🔒 Este periodo ya quedó <b>oficializado</b>. Si necesitas corregirlo, habla con el director.</div>';
+  cerrado=solCierra(p);
+  if(cerrado)return '';   /* Ladrillo805: lo dice el aviso del periodo */
   if(SOLP[String(p)])return '<div class="aviso azul" style="margin-top:8px">✓ <b>Solicitud enviada.</b> Esperando al director. Cuando reabra el periodo, te llega solo.</div><button class="btn gris" disabled style="margin-top:8px;opacity:.7">Solicitud enviada ✓</button>';
   return '<button class="btn" data-sol="'+p+'" style="margin-top:8px;background:#fff;color:#8b3a52;border:1.5px solid #8b3a52">↩ Solicitar que reabran este periodo</button>';
 }
@@ -1506,7 +1507,7 @@ document.addEventListener('click',function(e){var t=e.target.closest('[data-acus
 
 /* ===== AVISO ANTES DE ENVIAR (Ladrillo 419): al enviar, ya no se pueden modificar las calificaciones ===== */
 function confirmaEnviar(p){var t=(String(p)==='DIAG'?'del Diagnóstico':'del Periodo '+p);
-  sheet('<div class="hecho-box"><div class="big">⚠️</div><h2>Antes de enviar</h2><p>Al enviar, <b>ya no podrás modificar tus calificaciones</b> '+t+'. Solo el director puede volver a abrirlo si hace falta corregir algo.</p>'+/* Ladrillo801: aviso del periodo anterior */(Number(p)>=2?'<div class="aviso oro" style="text-align:left">🔒 Al enviar el Periodo '+p+' ya no será posible <b>solicitar desbloquear el Periodo '+(Number(p)-1)+'</b>.</div>':'')+'<p>Revisa que todo esté bien.</p><button class="btn verde" id="cfOk" style="width:100%">Sí, enviar ahora</button><button class="btn gris" id="cfNo" style="width:100%;margin-top:8px">No, seguir revisando</button></div>');
+  sheet('<div class="hecho-box"><div class="big">⚠️</div><h2>Antes de enviar</h2><p>Al enviar, <b>ya no podrás modificar tus calificaciones</b> '+t+'.</p>'+/* Ladrillo801: aviso del periodo anterior */(Number(p)>=2?'<div class="aviso oro" style="text-align:left">🔒 Al enviar el Periodo '+p+' ya no será posible <b>solicitar desbloquear el Periodo '+(Number(p)-1)+'</b>.</div>':'')+'<p>Revisa que todo esté bien.</p><button class="btn verde" id="cfOk" style="width:100%">Sí, enviar ahora</button><button class="btn gris" id="cfNo" style="width:100%;margin-top:8px">No, seguir revisando</button></div>');
   $('#cfOk').onclick=function(){enviar(p);};$('#cfNo').onclick=cerrar;}
 
 /* ===== DETALLES DE LA WEB (Ladrillo 413): guardado siempre a la vista; sin archivitos de avance en la web ===== */
