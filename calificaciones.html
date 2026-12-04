@@ -358,7 +358,7 @@ function svgAlumnos(r,p){
 
 
 var D=/*DATA*/;
-var _espCalifData=null,_espPerSel=1,_resVista='tabla';
+var _espCalifData=null,_espPerSel='gen',_resVista='tabla';/* Ladrillo809: Generales ya nace como 'gen' (antes nacia en 1 y la leyenda de lectura decia «El Periodo 1 se lee en su boton…» hasta el primer render) */
 function _espPerEfectivo(){var r=_espCalifData;if(_espPerSel!=='gen')return _espPerSel;
   if(r.semaforo&&r.semaforo['GRADO'])return 'GRADO';   // Generales: las graficas son del PROMEDIO DE GRADO
   var ps=r.avance.filter(function(x){return x.periodo!=='DIAG'}).map(function(x){return x.periodo});return ps.length?ps[ps.length-1]:'DIAG';}
