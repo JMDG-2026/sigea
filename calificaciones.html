@@ -469,7 +469,13 @@ function faltanCal(p,cid){var n=0;activos().forEach(function(a){D.materias.forEa
 function faltanMat(p,mid){var n=0;activos().forEach(function(a){if(getCal(p,a.id,mid)===null)n++});return n}
 function falVacias(p){var n=0;activos().forEach(function(a){mesesP(p).forEach(function(me){if(getFal(p,a.id,me.n)===null)n++})});return n}
 function obsEscritas(p){var n=0;activos().forEach(function(a){if((pcap(p).obs[a.id]||'').trim())n++});return n}
-function sinEsp(t){return (t||'').replace(/ /g,'').length}
+/* Ladrillo813 - INICIO. LIMITE DE OBSERVACIONES AL ESCRIBIR, PEGAR Y DICTAR: la base solo guarda D.tope_obs caracteres sin contar espacios. El cajon ya no deja pasar (ni escribiendo, ni pegando, ni dictando); lo ya largo se marca y se candadea al enviar. */
+function obLen(t){return (t||'').replace(/\s+/g,'').length}
+function sinEsp(t){return obLen(t)}
+function obsLargas(p){var n=0;activos().forEach(function(a){if(obLen(pcap(p).obs[a.id])>D.tope_obs)n++});return n}
+function obTopeAviso(el,msg){toast(msg);var c=$('#c-'+el.dataset.o);if(c){c.textContent='⛔ Límite de '+D.tope_obs+' caracteres';c.className='cnt pasa';clearTimeout(obTopeAviso.t);obTopeAviso.t=setTimeout(function(){var n=obLen(el.value);c.textContent=n+' / '+D.tope_obs;c.className='cnt'+(n>D.tope_obs?' pasa':'')},3500)}}
+function obDicTope(ta){var m='Se paró el dictado porque llegaste al límite de '+D.tope_obs+' caracteres.';dicFin();obTopeAviso(ta,'⛔ '+m);dicHabla(m,function(){})}
+/* Ladrillo813 - FIN */
 /* ===== inputs ===== */
 function inp(kind,p,a,m,val,dis){return '<input class="gi '+cls(val)+'" inputmode="'+(kind==='diag'?'decimal':'numeric')+'" autocomplete="off" data-k="'+kind+'" data-p="'+p+'" data-a="'+a+'" data-m="'+m+'" value="'+(val===null?'':val)+'" placeholder="—" '+(dis?'disabled':'')+'>';}
 function inpFal(p,a,mes,val,dis){return '<input class="gi '+(val===null?'vacio':'v-ok')+'" style="border-color:'+(val===null?'#e3c677':'#c9bfe0')+'" inputmode="numeric" autocomplete="off" data-k="fal" data-p="'+p+'" data-a="'+a+'" data-m="'+mes+'" value="'+(val===null?'':val)+'" placeholder="—" '+(dis?'disabled':'')+'>';}
@@ -560,7 +566,7 @@ var ORT=true;try{ORT=localStorage.getItem('sigea_ort')!=='0'}catch(e){}
 function ortBarra(){return '<div class="ort"><label><input type="checkbox" id="ortSw" '+(ORT?'checked':'')+'> ✍️ Revisar ortografía</label><span>Subraya las palabras dudosas mientras escribes. Tú decides si las corriges.</span></div>'}
 document.addEventListener('change',function(e){var c=e.target;if(c&&c.id==='ortSw'){ORT=!!c.checked;try{localStorage.setItem('sigea_ort',ORT?'1':'0')}catch(x){}document.querySelectorAll('textarea.ob').forEach(function(t){t.spellcheck=ORT})}});
 function vistaObs(p){
-  var dis=!editable(p),h='<div class="card"><div class="hint"><b>Observaciones</b>: fortalezas · áreas de mejora · recomendaciones al alumno · recomendaciones al tutor. Máximo <b>'+D.tope_obs+' caracteres sin contar los espacios</b>: si te pasas, la página te avisa, pero no te corta.</div>'+obBarra(p,dis)+ortBarra();
+  var dis=!editable(p),h='<div class="card"><div class="hint"><b>Observaciones</b>: fortalezas · áreas de mejora · recomendaciones al alumno · recomendaciones al tutor. Máximo <b>'+D.tope_obs+' caracteres sin contar los espacios</b>: al llegar al límite ya no podrás escribir más, y si pegas un texto que se pasa, no entra.</div>'+obBarra(p,dis)+ortBarra();
   D.alumnos.forEach(function(a){var t=pcap(p).obs[a.id]||'',n=sinEsp(t),pasa=n>D.tope_obs,off=dis||a.es_baja;
     h+='<div class="al" style="display:block"><div class="nm">'+numAl(a)+esc(a.nombre)+tagsAl(a)+obBtn(p,a,off)+'</div><textarea class="ob'+(pasa?' pasa':'')+'" data-o="'+a.id+'" placeholder="Sin observación" spellcheck="'+(ORT?'true':'false')+'" lang="es-MX" autocapitalize="characters" '+(off?'disabled':'')+'>'+esc(t)+'</textarea>'+
       '<div class="cnt'+(pasa?' pasa':'')+'" id="c-'+a.id+'">'+(pasa?'⚠️ TE PASASTE POR '+(n-D.tope_obs)+' — RECORTA':n+' / '+D.tope_obs)+'</div></div>';});
@@ -669,7 +675,7 @@ function dicIni(){
     var t='';for(var i=(DIC.off||0);i<ev.results.length;i++)t+=' '+ev.results[i][0].transcript;
     t=t.replace(/\s+/g,' ').trim();
     var sep=(DIC.base&&!/\s$/.test(DIC.base))?' ':'';
-    ta.value=DIC.base+sep+t;DIC.mio=ta.value;
+    var _cand=DIC.base+sep+t;if(ta.dataset&&ta.dataset.o!==undefined&&!DIC.on)return;if(ta.dataset&&ta.dataset.o!==undefined&&obLen(_cand.toUpperCase())>D.tope_obs&&obLen(_cand.toUpperCase())>obLen(ta.value)){if(DIC.on)obDicTope(ta);return}/* Ladrillo813: el dictado se detiene al llegar al limite */ta.value=_cand;DIC.mio=ta.value;
     ta.dispatchEvent(new Event('input',{bubbles:true}));
   };
   r.onerror=function(ev){var e=ev&&ev.error;if(e==='no-speech'||e==='aborted')return;
@@ -1041,7 +1047,7 @@ document.addEventListener('click',function(e){
 document.addEventListener('compositionend',function(e){var el=e.target;if(el&&el.dataset&&el.dataset.o!==undefined)el.dispatchEvent(new Event('input',{bubbles:true}))});/* Ladrillo784 */
 document.addEventListener('input',function(e){var el=e.target;
   if(el.id==='q'){S.q=el.value;var pos=el.selectionStart;render();var q=$('#q');q.focus();q.setSelectionRange(pos,pos);return}
-  if(el.dataset.o!==undefined){OBUNDO=null;var _u=$('#obUndo');if(_u)_u.style.display='none';var p=S.hoja;var _v=el.value.toUpperCase();if(!e.isComposing&&el.value!==_v){var _s=el.selectionStart,_f=el.selectionEnd;el.value=_v;try{el.setSelectionRange(_s,_f)}catch(x){}}pcap(p).obs[el.dataset.o]=_v;var n=sinEsp(_v),pasa=n>D.tope_obs;/* Ladrillo784 */
+  if(el.dataset.o!==undefined){OBUNDO=null;var _u=$('#obUndo');if(_u)_u.style.display='none';var p=S.hoja;var _v=el.value.toUpperCase();/* Ladrillo813: tope al escribir/pegar */var _ant=pcap(p).obs[el.dataset.o]||'';if(obLen(_v)>D.tope_obs&&obLen(_v)>obLen(_ant)){if(e.isComposing)return;var _ps=Math.max(0,(el.selectionStart||0)-(el.value.length-_ant.length));el.value=_ant;try{el.setSelectionRange(_ps,_ps)}catch(x){}obTopeAviso(el,(e.inputType==='insertFromPaste'||e.inputType==='insertFromDrop')?'⛔ Lo que pegaste no cabe: el límite es de '+D.tope_obs+' caracteres (sin contar espacios) y en esta casilla te quedan '+Math.max(0,D.tope_obs-obLen(_ant))+'. Acórtalo y vuelve a pegarlo.':'⛔ Llegaste al límite de '+D.tope_obs+' caracteres (sin contar espacios).');return}if(!e.isComposing&&el.value!==_v){var _s=el.selectionStart,_f=el.selectionEnd;el.value=_v;try{el.setSelectionRange(_s,_f)}catch(x){}}pcap(p).obs[el.dataset.o]=_v;var n=sinEsp(_v),pasa=n>D.tope_obs;/* Ladrillo784 */
     var c=$('#c-'+el.dataset.o);c.textContent=pasa?'⚠️ TE PASASTE POR '+(n-D.tope_obs)+' — RECORTA':n+' / '+D.tope_obs;c.className='cnt'+(pasa?' pasa':'');el.className='ob'+(pasa?' pasa':'');obRefresca();guardado();}});
 function dhTxt(n){return n===1?'1 día hábil':n+' días hábiles'}
 function falExcede(p){var n=0;activos().forEach(function(a){mesesP(p).forEach(function(me){var v=getFal(p,a.id,me.n);if(v!==null&&v>me.dias)n++})});return n}
@@ -1077,7 +1083,7 @@ function salirSesion(){sheet('<h3 style="margin:0 0 8px">🚪 Cerrar sesión</h3
   $('#csSi').onclick=function(){try{var ks=[];for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i);if(k&&(k.indexOf('sigea_web_')===0||k.indexOf('sigea_av_')===0||k.indexOf('sigea_sala_')===0))ks.push(k);}ks.forEach(function(k){localStorage.removeItem(k);});sessionStorage.removeItem('sigea_sala_dentro');}catch(e){}location.replace('index.html#adios');};}
 $("#sheetBg").onclick=function(e){if(e.target.id==='sheetBg')cerrar()};
 $("#barBtn").onclick=function(){var h=S.hoja;if(EST[h]==='enviado')return recibo(h);if(EST[h]==='blindado'&&h!=='RES')return reciboOficial(h);revisar(h);};
-function revisar(p){if(p==='DIAG')return revisarDiag();var f=faltanCal(p),iv=falVacias(p),oe=obsEscritas(p),ex=falExcede(p),ob=obsFaltan(p);/* Ladrillo810 */
+function revisar(p){if(p==='DIAG')return revisarDiag();var f=faltanCal(p),iv=falVacias(p),oe=obsEscritas(p),ex=falExcede(p),ob=obsFaltan(p),ol=obsLargas(p);/* Ladrillo810 y 813 */
   var h='<h2>Revisa antes de enviar · Periodo '+p+'</h2><p>El botón de enviar se enciende cuando no falte ninguna calificación.</p>';
   D.campos.forEach(function(c){h+='<div class="rvh">'+esc(c.nombre)+'</div>';
     matsDeCampo(c.id).forEach(function(m){var fm=faltanMat(p,m.id);
@@ -1086,14 +1092,15 @@ function revisar(p){if(p==='DIAG')return revisarDiag();var f=faltanCal(p),iv=fal
   if(ex>0)h+='<button class="rv mal" data-goina="1"><span>Inasistencias que pasan de los días hábiles</span><span class="r">'+ex+(ex===1?' casilla':' casillas')+' ›</span></button>';
   h+=iv===0?'<div class="rv ok"><span>Inasistencias</span><span class="r">✓ completas</span></div>':'<button class="rv" data-goina="1" style="border-color:#e3c677;background:#fffbea"><span>Inasistencias</span><span class="r" style="color:#7a5a00">'+iv+' casillas vacías ›</span></button>';
   h+=ob===0?'<div class="rv ok"><span>Observaciones</span><span class="r">✓ completas</span></div>':'<button class="rv" data-goobs="1" style="border-color:#e3c677;background:#fffbea"><span>Observaciones</span><span class="r" style="color:#7a5a00">faltan '+ob+' ›</span></button>';/* Ladrillo810: antes solo decia cuantas habia escritas */
-  h+='<div style="display:flex;gap:10px;margin-top:14px"><button class="btn gris" id="shC" style="flex:1">Seguir capturando</button><button class="btn verde" id="shE" style="flex:1.4" '+((f>0||ex>0)?'disabled':'')+'>📤 Enviar</button></div>';
+  if(ol>0)h+='<button class="rv mal" data-golarga="1"><span>Observaciones que pasan de '+D.tope_obs+' caracteres</span><span class="r">'+ol+(ol===1?' observación':' observaciones')+' ›</span></button>';/* Ladrillo813 */
+  h+='<div style="display:flex;gap:10px;margin-top:14px"><button class="btn gris" id="shC" style="flex:1">Seguir capturando</button><button class="btn verde" id="shE" style="flex:1.4" '+((f>0||ex>0||ol>0)?'disabled':'')+'>📤 Enviar</button></div>';if(ol>0)h+='<p style="color:#a82b45;margin:8px 0 0;font-size:.9em">No se puede enviar: '+(ol===1?'1 observación pasa':ol+' observaciones pasan')+' de '+D.tope_obs+' caracteres. '+(ol===1?'Acórtala':'Acórtalas')+' para poder enviar.</p>';
   sheet(h);$('#shC').onclick=cerrar;
   $('#shE').onclick=function(){var sig=function(){if(iv>0)pregCero(p,iv);else confirmaEnviar(p)};if(ob>0)pregObs(p,ob,sig);else sig()};/* Ladrillo810: doble juez, primero observaciones y luego ceros */
   document.querySelectorAll('[data-go]').forEach(function(b){b.onclick=function(){cerrar();var pr=b.dataset.go.split('|');S.sub='cal';S.campo=parseInt(pr[0],10);render();
     var prim=null;activos().some(function(a){if(getCal(p,a.id,parseInt(pr[1],10))===null){prim=a.id;return true}});
     var el=document.querySelector('.vista-lista .gi[data-a="'+prim+'"][data-m="'+pr[1]+'"]')||document.querySelector('.vista-matriz .gi[data-a="'+prim+'"][data-m="'+pr[1]+'"]');
     if(el){el.scrollIntoView({block:'center',behavior:'smooth'});setTimeout(function(){el.focus()},350)}}});
-  var gi=document.querySelector('[data-goina]');if(gi)gi.onclick=function(){cerrar();S.sub='ina';render()};var go=document.querySelector('[data-goobs]');if(go)go.onclick=function(){cerrar();S.sub='obs';render()};/* Ladrillo810 */}
+  var gi=document.querySelector('[data-goina]');if(gi)gi.onclick=function(){cerrar();S.sub='ina';render()};var go=document.querySelector('[data-goobs]');if(go)go.onclick=function(){cerrar();S.sub='obs';render()};/* Ladrillo810 */var gl=document.querySelector('[data-golarga]');if(gl)gl.onclick=function(){cerrar();S.sub='obs';render();var _pn=S.hoja,_id=null;activos().some(function(a){if(obLen(pcap(_pn).obs[a.id])>D.tope_obs){_id=a.id;return true}});var _el=_id&&document.querySelector('textarea.ob[data-o="'+_id+'"]');if(_el){_el.scrollIntoView({block:'center',behavior:'smooth'});setTimeout(function(){_el.focus()},350)}};/* Ladrillo813 */}
 /* Ladrillo810 - INICIO. AVISO DE OBSERVACIONES QUE FALTAN (solo avisa, no impide enviar; las bajas no cuentan porque no se les captura) */
 function obsFaltan(p){var n=0;activos().forEach(function(a){if(!(pcap(p).obs[a.id]||'').trim())n++});return n}
 function pregObs(p,n,sig){sheet('<h2>👑 La corona pregunta</h2><p>'+(n===1?'Falta <b>1 observación</b>':'Faltan <b>'+n+' observaciones</b>')+'. Puedes enviar así, pero ya no podrás agregarlas después de enviar. ¿Quieres revisarlas antes?</p><div style="display:flex;flex-direction:column;gap:8px"><button class="btn verde" id="o1">Sí, enviar así</button><button class="btn gris" id="o2">No, voy a escribirlas</button></div>');
