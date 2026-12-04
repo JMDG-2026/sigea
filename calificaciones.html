@@ -592,7 +592,7 @@ function resGraf(){return resAbre()}
 function resTabla(){return resListo(1)}
 function repMarca(){try{return localStorage.getItem(LS_KEY+'_rep')==='1'}catch(e){return false}}
 function repPon(){try{localStorage.setItem(LS_KEY+'_rep','1')}catch(e){}}
-function resRep(){return repMarca()||EST[1]==='enviado'||EST[1]==='blindado'}
+function resRep(){return EST[1]==='blindado'}   /* Ladrillo798: los reportes se habilitan solo con el Periodo 1 BLINDADO por el director (antes bastaba con enviarlo) */
 function resAuto(){if(EST[3]==='blindado')return 'gen';var o=[3,2,1];for(var i=0;i<o.length;i++){if(resListo(o[i]))return o[i]}return resListo('DIAG')?'DIAG':'gen'}
 function vistaResumen(){
   var r=datosResumen();_espCalifData=r;
@@ -617,22 +617,22 @@ function boletasLista(r){if(!resRep())return '';var h='<div class="gcard"><div c
   return h+'</div>';}
 function nota1(v){return v===null||v===''||v===undefined?'':String(v)}
 function nfin(v){return v===''?'':(v===10?'10':v.toFixed(1))}
-function hojaReporte(id){var a=porId(id),F=finalesDe(a),pg=promGrado(a),mats=D.materias;
+function hojaReporte(id){var a=porId(id),F=finalesDe(a),pg=promGrado(a),mats=D.materias,bl=function(p){return EST[p]==='blindado'},todos=bl(1)&&bl(2)&&bl(3);if(!todos){F={fin:{},lista:[]};mats.forEach(function(m){F.fin[m.id]=''});pg='- - -';}   /* Ladrillo798: el reporte solo muestra lo BLINDADO; el promedio final solo con los tres periodos blindados */
   var hijo=a.sexo==='M'?'su hija':'su hijo',docl=/^LA /.test(D.rotulo)?'la docente':'el docente';
   var h='<section class="rep"><div class="rep-top"><img src="'+D.logo_izq+'" class="li" alt="">';
   h+='<div class="rep-h"><b>ESCUELA TELESECUNDARIA 171 «24 DE FEBRERO»</b><span>'+D.grupo.grado+'° GRADO, GRUPO "'+D.grupo.letra+'"  ·  CCT: '+D.escuela.cct+'</span><span>CICLO ESCOLAR: '+D.ciclo+'</span><span class="vino">REPORTE DE EVALUACIÓN DE: '+esc(a.nombre.toUpperCase())+'</span></div><img src="'+D.logo_der+'" class="ld" alt=""></div>';
   h+='<table class="rep-t"><tr><th class="dm">CAMPOS<br>FORMATIVOS</th>'+D.campos.filter(function(c){return matsDeCampo(c.id).length}).map(function(c){return '<th class="dc" colspan="'+matsDeCampo(c.id).length+'">'+esc(c.nombre)+'</th>'}).join('')+'</tr>';
   h+='<tr><th class="dm">PERIODO DE<br>EVALUACIÓN</th>'+mats.map(function(m){return '<th class="dm">'+esc(m.nombre.length>10?m.corto.toUpperCase():m.nombre)+'</th>'}).join('')+'</tr>';
-  [[1,'1er'],[2,'2do'],[3,'3er']].forEach(function(q){h+='<tr><th class="dm">'+q[1]+'</th>'+mats.map(function(m){return '<td>'+nota1(getCal(q[0],a.id,m.id))+'</td>'}).join('')+'</tr>';});
+  [[1,'1er'],[2,'2do'],[3,'3er']].forEach(function(q){h+='<tr><th class="dm">'+q[1]+'</th>'+mats.map(function(m){return '<td>'+nota1(bl(q[0])?getCal(q[0],a.id,m.id):null)+'</td>'}).join('')+'</tr>';});
   h+='<tr class="fi"><th class="dm">PROMEDIO<br>FINAL</th>'+mats.map(function(m){var f=F.fin[m.id];return '<td'+((f!==''&&f<6)?' class="rj"':'')+'>'+nfin(f)+'</td>'}).join('')+'</tr></table>';
   var hay=mats.some(function(m){var f=F.fin[m.id];return f!==''&&f<6});
   if(hay)h+='<p class="rep-riesgo"><b>⚠️ ALTO RIESGO DE REPROBAR:</b> las calificaciones marcadas en rojo están por debajo de 6. '+hijo.charAt(0).toUpperCase()+hijo.slice(1)+' puede reprobar esas asignaturas al finalizar el ciclo. Le pedimos reforzar el estudio en casa y acercarse con '+docl+'.</p>';
   var col=(pg==='- - -')?'#666':zonaCol(pg);
   h+='<div class="rep-pg"><div>PROMEDIO FINAL<br>DE GRADO</div><b style="color:'+col+'">'+(pg==='- - -'?'- - -':(pg===10?'10':pg.toFixed(1)))+'</b></div>';
-  var fa=[1,2,3].map(function(p){var t=0;mesesP(p).forEach(function(me){var v=getFal(p,a.id,me.n);if(v!==null)t+=v});return t}),ft=fa[0]+fa[1]+fa[2];
-  h+='<div class="rep-fa">'+[['INASISTENCIAS P1',fa[0]],['INASISTENCIAS P2',fa[1]],['INASISTENCIAS P3',fa[2]],['TOTAL DE<br>INASISTENCIAS',ft]].map(function(x){return '<div><span>'+x[0]+'</span><b>'+x[1]+'</b></div>'}).join('')+'</div>';
+  var fa=[1,2,3].map(function(p){if(!bl(p))return null;var t=0;mesesP(p).forEach(function(me){var v=getFal(p,a.id,me.n);if(v!==null)t+=v});return t}),ft=(fa[0]===null)?null:((fa[0]||0)+(fa[1]||0)+(fa[2]||0));
+  h+='<div class="rep-fa">'+[['INASISTENCIAS P1',fa[0]],['INASISTENCIAS P2',fa[1]],['INASISTENCIAS P3',fa[2]],['TOTAL DE<br>INASISTENCIAS',ft]].map(function(x){return '<div><span>'+x[0]+'</span><b>'+(x[1]===null?'':x[1])+'</b></div>'}).join('')+'</div>';
   if(a.es_baja)h+='<p class="rep-baja">ALUMNO DADO DE BAJA</p>';
-  else [1,2,3].forEach(function(p){h+='<div class="rep-ob"><span>OBSERVACIONES PERIODO '+p+'</span><div>'+esc(pcap(p).obs[a.id]||'')+'</div></div>';});
+  else [1,2,3].forEach(function(p){h+='<div class="rep-ob"><span>OBSERVACIONES PERIODO '+p+'</span><div>'+esc(bl(p)?(pcap(p).obs[a.id]||''):'')+'</div></div>';});
   h+='<div class="rep-fi"><b>'+D.rotulo+'</b><div class="ln"></div><b>'+esc(D.docente)+'</b></div>';
   h+='<div class="rep-sello">👑 Generado desde el SIGEA · DOCUMENTO NO OFICIAL</div></section>';
   return h;}
@@ -990,6 +990,7 @@ function renderChrome(){
     else if(e==='enviado')av='<div class="aviso azul">📤 <b>Periodo '+h+' enviado (provisional).</b> Se vuelve definitivo cuando el director lo acepte y lo blinde. Si la corona lo rechaza, una actualización lo reabre sin perder lo que capturaste.</div>';
     else if(e==='apagado')av='<div class="aviso">🌙 <b>Periodo '+h+' dormido.</b> '+D.razon[h]+'</div>';
     else av='<div class="aviso azul">✍️ Captura con calma: la página guarda tu avance sola en este teléfono o laptop. '+(envWeb()?'También se respalda en la bodega.':'De vez en cuando usa <b>⋯ → Guardar mi avance</b> para tener un respaldo que sí puedas ver.')+'</div>';}
+  av+='<div id="solBox">'+solPieza(h)+'</div>';   /* Ladrillo803: el boton de solicitar que reabran el periodo */
   $("#avisoHoja").innerHTML=av;
   var sb='';
   if(h!=='DIAG'&&h!=='RES'&&EST[h]!=='apagado'){var f=faltanCal(h),iv=falVacias(h),ab=(EST[h]==='abierto');
@@ -1024,7 +1025,7 @@ document.addEventListener('click',function(e){
   if(t.dataset.rp!==undefined){_espPerSel=(t.dataset.rp==='DIAG'||t.dataset.rp==='gen')?t.dataset.rp:parseInt(t.dataset.rp,10);render();return}
   if(t.dataset.rv!==undefined){if((t.dataset.rv==='tabla'&&!resTabla())||(t.dataset.rv==='graf'&&!resGraf())){toast(t.dataset.rv==='tabla'?'🔒 La tabla se habilita cuando envías el Periodo 1.':'🔒 Las gráficas se habilitan cuando envías el Diagnóstico o el Periodo 1.');return}_resVista=t.dataset.rv;render();return}
   if(t.dataset.print!==undefined){imprimir([t.dataset.print]);return}
-  if(t.dataset.printall!==undefined){if(!resRep()){toast('🔒 Los reportes de evaluación se habilitan cuando envías el Periodo 1.');return}imprimir(D.alumnos.map(function(a){return a.id}));return}
+  if(t.dataset.printall!==undefined){if(!resRep()){toast('🔒 Los reportes de evaluación se habilitan cuando el director revisa y blinda el Periodo 1.');return}imprimir(D.alumnos.map(function(a){return a.id}));return}
   if(t.dataset.bol){sheet(boleta(t.dataset.bol));var x=$('#shX');if(x)x.onclick=cerrar;return}
   if(t.dataset.d){demo(t.dataset.d);return}
   var me=mesesP(p)[S.mes];
@@ -1091,7 +1092,43 @@ function revisar(p){if(p==='DIAG')return revisarDiag();var f=faltanCal(p),iv=fal
 function pregCero(p,n){sheet('<h2>👑 La corona pregunta</h2><p>Hay <b>'+n+' casillas de inasistencias vacías</b>. Una casilla vacía no es lo mismo que cero faltas, así que antes de enviar necesito que tú lo confirmes.</p><div style="display:flex;flex-direction:column;gap:8px"><button class="btn verde" id="z1">Sí, llenar con 0 y enviar</button><button class="btn gris" id="z2">No, voy a revisarlas</button></div>');
   $('#z1').onclick=function(){activos().forEach(function(a){mesesP(p).forEach(function(me){if(getFal(p,a.id,me.n)===null)setFal(p,a.id,me.n,0)})});confirmaEnviar(p)};
   $('#z2').onclick=function(){cerrar();S.sub='ina';render()};}
-function enviar(p){EST[p]='enviado';if(String(p)==='1')repPon();guardado();render();if(envWeb())envNuevo(p);recibo(p);}
+/* Ladrillo803 - INICIO. SOLICITAR QUE EL DIRECTOR REABRA UN PERIODO. La solicitud NO reabre nada: le llega al director y el decide con su clave. */
+var SOLP={};
+function solPieza(h){
+  var p=parseInt(h,10),e,cerrado;
+  if(!(p>=1&&p<=3)||!envWeb())return '';
+  e=EST[p];
+  if(e!=='enviado'&&e!=='blindado')return '';
+  cerrado=(EST[3]==='blindado')||(p<3&&(EST[p+1]==='enviado'||EST[p+1]==='blindado'));
+  if(cerrado)return '<div class="aviso" style="margin-top:8px">🔒 Este periodo ya quedó <b>oficializado</b>. Si necesitas corregirlo, habla con el director.</div>';
+  if(SOLP[String(p)])return '<div class="aviso azul" style="margin-top:8px">✓ <b>Solicitud enviada.</b> Esperando al director. Cuando reabra el periodo, te llega solo.</div><button class="btn gris" disabled style="margin-top:8px;opacity:.7">Solicitud enviada ✓</button>';
+  return '<button class="btn" data-sol="'+p+'" style="margin-top:8px;background:#fff;color:#8b3a52;border:1.5px solid #8b3a52">↩ Solicitar que reabran este periodo</button>';
+}
+function solPinta(){var b=$("#solBox");if(b)b.innerHTML=solPieza(S.hoja);}
+function solAbre(p){
+  sheet('<h2>↩ Solicitar que reabran el Periodo '+p+'</h2><p>Tu solicitud le llega al director. <b>No se reabre sola:</b> él decide.</p><label style="font-weight:700;font-size:.9em">¿Qué hay que corregir? (opcional)</label><textarea id="solMot" maxlength="500" rows="3" style="width:100%;box-sizing:border-box;margin:6px 0 12px;padding:8px;border:1px solid #d9c9cf;border-radius:10px;font:inherit" placeholder="Ejemplo: le puse 7 y era 9 a Fulano en Español"></textarea><div style="display:flex;gap:10px"><button class="btn gris" id="solNo" style="flex:1">Cancelar</button><button class="btn verde" id="solSi" style="flex:1.4">Enviar solicitud</button></div><div id="solMsg" style="margin-top:8px;color:#c0392b;font-size:.88em"></div>');
+  $('#solNo').onclick=cerrar;
+  $('#solSi').onclick=function(){
+    var b=$('#solSi');b.disabled=true;b.textContent='Enviando…';
+    syncLlama({op:'solicitud_reabrir',clave:SIGEA_WEB.k,periodo:String(p),motivo:($('#solMot').value||'').trim()}).then(function(r){
+      if(r&&r.ok===true){SOLP[String(p)]=true;cerrar();solPinta();toast('📨 Solicitud enviada. El director la verá en su corona.');return;}
+      b.disabled=false;b.textContent='Enviar solicitud';
+      var er=String((r&&r.error)||'');
+      $('#solMsg').textContent=er==='operacion desconocida'?'La bodega todavía no está lista para recibir solicitudes. Avísale al director.':(er==='llave no valida'?'Tu llave ya no está activa. Pídele al director tu enlace nuevo.':'No se pudo enviar: '+er.replace(/[<>&]/g,''));
+    },function(){b.disabled=false;b.textContent='Enviar solicitud';$('#solMsg').textContent='📴 Sin señal: no se envió. Intenta de nuevo cuando tengas internet.';});
+  };
+}
+function solMis(){
+  if(!envWeb()||!window.SIGEA_WEB)return Promise.resolve();
+  return syncLlama({op:'solicitud_mis',clave:SIGEA_WEB.k}).then(function(r){
+    if(!(r&&r.ok===true&&r.pendientes))return;
+    var n={};r.pendientes.forEach(function(x){n[String(x.periodo)]=true;});SOLP=n;solPinta();
+  },function(){});
+}
+document.addEventListener('click',function(ev){var t=ev.target&&ev.target.closest?ev.target.closest('[data-sol]'):null;if(!t)return;ev.preventDefault();solAbre(parseInt(t.getAttribute('data-sol'),10));});
+if(envWeb()){setTimeout(solMis,4000);document.addEventListener('visibilitychange',function(){if(!document.hidden)solMis();});setInterval(function(){if(!document.hidden)solMis();},300000);}
+/* Ladrillo803 - FIN. */
+function enviar(p){EST[p]='enviado';SOLP[String(p)]=false;if(String(p)==='1')repPon();guardado();render();if(envWeb())envNuevo(p);recibo(p);}
 function faltanDiag(cid){var n=0;activos().forEach(function(a){colsDiag().forEach(function(c){if((cid===undefined||c.id===cid)&&getDiag(a.id,c.id)===null)n++})});return n}
 function revisarDiag(){var f=faltanDiag(),h='<h2>Revisa antes de enviar · Diagnóstico</h2><p>El botón de enviar se enciende cuando no falte ninguna calificación.</p>';
   colsDiag().forEach(function(c){var fm=faltanDiag(c.id);h+=fm===0?'<div class="rv ok"><span>'+esc(c.nombre)+'</span><span class="r">✓ completa</span></div>':'<button class="rv mal" data-godg="'+c.id+'"><span>'+esc(c.nombre)+'</span><span class="r">faltan '+fm+' ›</span></button>'});
@@ -1469,7 +1506,7 @@ document.addEventListener('click',function(e){var t=e.target.closest('[data-acus
 
 /* ===== AVISO ANTES DE ENVIAR (Ladrillo 419): al enviar, ya no se pueden modificar las calificaciones ===== */
 function confirmaEnviar(p){var t=(String(p)==='DIAG'?'del Diagnóstico':'del Periodo '+p);
-  sheet('<div class="hecho-box"><div class="big">⚠️</div><h2>Antes de enviar</h2><p>Al enviar, <b>ya no podrás modificar tus calificaciones</b> '+t+'. Solo el director puede volver a abrirlo si hace falta corregir algo.</p><p>Revisa que todo esté bien.</p><button class="btn verde" id="cfOk" style="width:100%">Sí, enviar ahora</button><button class="btn gris" id="cfNo" style="width:100%;margin-top:8px">No, seguir revisando</button></div>');
+  sheet('<div class="hecho-box"><div class="big">⚠️</div><h2>Antes de enviar</h2><p>Al enviar, <b>ya no podrás modificar tus calificaciones</b> '+t+'. Solo el director puede volver a abrirlo si hace falta corregir algo.</p>'+/* Ladrillo801: aviso del periodo anterior */(Number(p)>=2?'<div class="aviso oro" style="text-align:left">🔒 Al enviar el Periodo '+p+' ya no será posible <b>solicitar desbloquear el Periodo '+(Number(p)-1)+'</b>.</div>':'')+'<p>Revisa que todo esté bien.</p><button class="btn verde" id="cfOk" style="width:100%">Sí, enviar ahora</button><button class="btn gris" id="cfNo" style="width:100%;margin-top:8px">No, seguir revisando</button></div>');
   $('#cfOk').onclick=function(){enviar(p);};$('#cfNo').onclick=cerrar;}
 
 /* ===== DETALLES DE LA WEB (Ladrillo 413): guardado siempre a la vista; sin archivitos de avance en la web ===== */
