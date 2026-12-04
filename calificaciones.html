@@ -1129,6 +1129,28 @@ function solMis(){
 document.addEventListener('click',function(ev){var t=ev.target&&ev.target.closest?ev.target.closest('[data-sol]'):null;if(!t)return;ev.preventDefault();solAbre(parseInt(t.getAttribute('data-sol'),10));});
 if(envWeb()){setTimeout(solMis,4000);document.addEventListener('visibilitychange',function(){if(!document.hidden)solMis();});setInterval(function(){if(!document.hidden)solMis();},300000);}
 /* Ladrillo803 - FIN. */
+/* Ladrillo807 - INICIO. CIERRE EN TODOS LOS APARATOS: si ya se ENVIO un periodo desde otro aparato, este tambien lo cierra (la bodega se lo dice: envio_vigente). Si el director lo reabre, vuelve a abrirse con la actualizacion. */
+function cierreRevisa(){
+  try{
+    if(!envWeb())return;
+    var ae=document.activeElement;if(ae&&(ae.tagName==='INPUT'||ae.tagName==='TEXTAREA'))return;
+    if($('#sheetBg').classList.contains('on'))return;
+    syncLlama({op:'envio_vigente',clave:SIGEA_WEB.k}).then(function(r){
+      if(!r||r.ok!==true||!r.periodos)return;
+      envCarga();var cuales=[];
+      Object.keys(r.periodos).forEach(function(k){
+        if(EST[k]!=='abierto')return;
+        EST[k]='enviado';
+        ENV[String(k)]={estado:'ok',remoto:true,id:String(r.periodos[k].id||''),recibido:String(r.periodos[k].recibido||''),t:Date.now()};
+        cuales.push(k==='DIAG'?'el Diagnóstico':'el Periodo '+k);});
+      if(!cuales.length)return;
+      envGuarda();render();
+      toast('📤 Ya enviaste '+cuales.join(' y ')+' desde otro aparato: aquí también quedó cerrado.');
+    }).catch(function(){});
+  }catch(x){}
+}
+if(envWeb()){setTimeout(cierreRevisa,3000);document.addEventListener('visibilitychange',function(){if(!document.hidden)cierreRevisa();});setInterval(function(){if(!document.hidden)cierreRevisa();},120000);}
+/* Ladrillo807 - FIN. */
 function enviar(p){EST[p]='enviado';SOLP[String(p)]=false;if(String(p)==='1')repPon();guardado();render();if(envWeb())envNuevo(p);recibo(p);}
 function faltanDiag(cid){var n=0;activos().forEach(function(a){colsDiag().forEach(function(c){if((cid===undefined||c.id===cid)&&getDiag(a.id,c.id)===null)n++})});return n}
 function revisarDiag(){var f=faltanDiag(),h='<h2>Revisa antes de enviar · Diagnóstico</h2><p>El botón de enviar se enciende cuando no falte ninguna calificación.</p>';
@@ -1387,7 +1409,7 @@ function envEnvia(){if(!envWeb())return;envCarga();
   .catch(function(){envB()[p]=0;envPinta(p);envProgramar(20000);});}
 function envBind(p){var el=$('#envEst');if(!el||el.dataset.p!==String(p))return;var e=envEstado(p),h='';
   if(!e){el.innerHTML='';return;}
-  if(e.estado==='ok')h='<p style="font-size:1.35em;margin:6px 0;color:#1e8449">✓ <b>Recibido</b></p><p>Tu envío ya está en la bodega del director. <b>Todavía no es definitivo:</b> lo es cuando el director lo acepte y lo blinde.</p><button class="btn gris" id="envWa" style="width:100%">También mandarlo por WhatsApp</button>';
+  if(e.remoto)h='<p style="font-size:1.35em;margin:6px 0;color:#1e8449">📤 <b>Ya se envió</b></p><p>Este periodo ya lo enviaste desde otro aparato y está en la bodega del director. <b>Todavía no es definitivo:</b> lo es cuando el director lo acepte y lo blinde. Si necesitas corregir algo, solicita que lo reabran.</p>';/* Ladrillo807 */else if(e.estado==='ok')h='<p style="font-size:1.35em;margin:6px 0;color:#1e8449">✓ <b>Recibido</b></p><p>Tu envío ya está en la bodega del director. <b>Todavía no es definitivo:</b> lo es cuando el director lo acepte y lo blinde.</p><button class="btn gris" id="envWa" style="width:100%">También mandarlo por WhatsApp</button>';
   else if(e.motivo==='llave')h='<p style="font-size:1.35em;margin:6px 0">🔒 <b>Tu llave ya no está activa</b></p><p>Tu envío está guardado en este aparato, pero no puede llegar a la bodega. Avísale al director, o mándalo por WhatsApp.</p><button class="btn verde" id="envWa" style="width:100%">📎 Mandarlo por WhatsApp</button>';
   else if(envB()[String(p)])h='<p style="font-size:1.35em;margin:6px 0">⏳ <b>Enviando…</b></p><p>No cierres la página.</p>';
   else h='<p style="font-size:1.35em;margin:6px 0;color:#b07a14">⏳ <b>Aún no llega</b></p><p>Tu envío está guardado en este aparato, pero <b>todavía NO llega a la bodega del director</b> (no hay señal o falló). Se mandará solo en cuanto se pueda.</p><button class="btn verde" id="envRe" style="width:100%">Reintentar ahora</button><button class="btn gris" id="envWa" style="width:100%;margin-top:8px">Mandarlo por WhatsApp mejor</button><button class="btn gris" id="envCa" style="width:100%;margin-top:8px">Cancelar el envío y seguir capturando</button>';
