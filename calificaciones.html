@@ -569,31 +569,36 @@ function zonaCol(v){return (v===''||v==='- - -')?'':(semNivel(Number(v))==='ries
 function tablaResumen(r){
   var esGen=_espPerSel==='gen',esD=_espPerSel==='DIAG';
   var cols=esD?colsDiag().map(function(c){return {id:c.id,nombre:c.nombre}}):D.materias;
-  var nota=esGen?'📋 <b>Generales:</b> promedio <b>final</b> de cada materia (los 3 periodos) y el <b>promedio de grado</b> — igual que la boleta.':
+  var nota=esGen?(gEnv().length?'📋 <b>Generales:</b> la calificación de cada materia con los periodos que ya enviaste (si son varios, su promedio). El <b>promedio</b> del alumno aparece cuando el director blinda lo enviado.':'📋 <b>Generales:</b> aún no hay periodos enviados.'):/* Ladrillo808 */
     '📋 '+(esD?'<b>Diagnóstico inicial</b> · de dónde partió el grupo (por '+(D.diag.tipo==='CAMPO'?'campos formativos':'asignaturas')+').':'Notas del <b>Periodo '+_espPerSel+'</b> y el <b>promedio</b> de cada alumno.');
   var h='<div class="gcard"><div class="gs" style="margin:0 0 8px">'+nota+'</div><div class="rt-wrap"><table class="rt"><thead><tr><th>#</th><th class="l">Alumno</th>';
   cols.forEach(function(m){h+='<th title="'+esc(m.nombre)+'">'+esc(m.nombre.substring(0,4))+'</th>'});
   h+='<th class="pg">'+(esGen?'Prom.<br>grado':'Prom')+'</th></tr></thead><tbody>';
   var gen=[];
   D.alumnos.forEach(function(a,i){var pg='',cel='';
-    if(esGen){var F=finalesDe(a);cols.forEach(function(m){var v=F.fin[m.id];cel+='<td'+((v!==''&&Number(v)<6)?' style="color:#c0392b;font-weight:800"':'')+'>'+(v!==''?v:'')+'</td>'});pg=promGrado(a);}
+    if(esGen){var F=gFinales(a);/* Ladrillo808 */cols.forEach(function(m){var v=F.fin[m.id];cel+='<td'+((v!==''&&Number(v)<6)?' style="color:#c0392b;font-weight:800"':'')+'>'+(v!==''?v:'')+'</td>'});pg=gProm(a);}/* Ladrillo808 */
     else if(esD){cols.forEach(function(c){var v=getDiag(a.id,c.id);cel+='<td>'+(v===null?'':v)+'</td>'});pg=promDiag(a);}
     else{cols.forEach(function(m){var v=getCal(_espPerSel,a.id,m.id);cel+='<td>'+(v===null?'':v)+'</td>'});pg=promPeriodo(a,_espPerSel);}
     if(pg!==''&&pg!=='- - -'&&!a.es_baja)gen.push(pg);
     h+='<tr data-aid="'+a.id+'"'+(a.es_baja?' class="bj"':'')+'><td>'+(typeof a.n==='number'?a.n:i+1)+'</td><td class="l">'+esc(a.nombre)+tagsAl(a)+'</td>'+cel+'<td class="pg" style="color:'+zonaCol(pg)+'">'+pg+'</td></tr>';});
   h+='</tbody></table></div>';
   var pgg=promOficial(gen);
-  if(pgg!=='')h+='<div class="promgrupal">'+(esGen?'Promedio de grado del grupo':'Promedio grupal · '+(esD?'Diagnóstico':'Periodo '+_espPerSel))+': <b style="color:'+zonaCol(pgg)+'">'+pgg+'</b></div>';
+  if(pgg!=='')h+='<div class="promgrupal">'+(esGen?(gEnv().length===3?'Promedio de grado del grupo':'Promedio del grupo'):'Promedio grupal · '+(esD?'Diagnóstico':'Periodo '+_espPerSel))+': <b style="color:'+zonaCol(pgg)+'">'+pgg+'</b></div>';
   return h+'</div>';}
 /* ===== Ladrillo555: GENERALES (antes Resumen) se enciende por etapas ===== */
 function resListo(p){var e=EST[p];return e==='enviado'||e==='blindado'}
-function resAbre(){return resListo('DIAG')||resListo(1)}
+function resAbre(){return true}/* Ladrillo808: Generales siempre abre; sin periodos enviados la tabla sale con guiones */
 function resGraf(){return resAbre()}
-function resTabla(){return resListo(1)}
+function resTabla(){return true}/* Ladrillo808 */
 function repMarca(){try{return localStorage.getItem(LS_KEY+'_rep')==='1'}catch(e){return false}}
 function repPon(){try{localStorage.setItem(LS_KEY+'_rep','1')}catch(e){}}
 function resRep(){return EST[1]==='blindado'}   /* Ladrillo798: los reportes se habilitan solo con el Periodo 1 BLINDADO por el director (antes bastaba con enviarlo) */
-function resAuto(){if(EST[3]==='blindado')return 'gen';var o=[3,2,1];for(var i=0;i<o.length;i++){if(resListo(o[i]))return o[i]}return resListo('DIAG')?'DIAG':'gen'}
+function resAuto(){return 'gen'}/* Ladrillo808: la tabla de Generales ya no salta de periodo en periodo: siempre es Generales */
+/* Ladrillo808 - INICIO. GENERALES POR ETAPAS: cada materia muestra la nota de los periodos ENVIADOS (si son varios, su promedio); el PROMEDIO del alumno sale solo cuando TODOS los periodos enviados estan BLINDADOS (si no, guiones) */
+function gEnv(){return [1,2,3].filter(resListo)}
+function gFinales(a){var ps=gEnv(),fin={},lista=[];D.materias.forEach(function(m){var vs=ps.map(function(p){return getCal(p,a.id,m.id)}).filter(function(x){return x!==null});var f=promOficial(vs);fin[m.id]=f;if(f!=='')lista.push(f)});return {fin:fin,lista:lista}}
+function gProm(a){var ps=gEnv();if(!ps.length)return '- - -';if(!ps.every(function(p){return EST[p]==='blindado'}))return '- - -';if(ps.length===3)return promGrado(a);var F=gFinales(a);return (F.lista.length===D.materias.length)?promOficial(F.lista):'- - -'}
+/* Ladrillo808 - FIN */
 function vistaResumen(){
   var r=datosResumen();_espCalifData=r;
   var disp=[];if(r.semaforo['DIAG'])disp.push('DIAG');[1,2,3].forEach(function(p){if(r.semaforo[String(p)])disp.push(p)});if(r.semaforo['GRADO'])disp.push('GRADO');
@@ -906,11 +911,11 @@ function lvToqueInit(){
 /* ===== Ladrillo451: lectura en el Resumen (Tabla) y lectura que sigue a los campos formativos ===== */
 function lvColaRes(){var sel=_espPerSel;
   if(sel==='DIAG')return lvColaDiag();
-  var gen=(sel==='gen'),mats=D.materias,fr=[];
+  var gen=(sel==='gen'),mats=D.materias,fr=[];if(gen&&!gEnv().length)return {error:'🔊 Todavía no hay periodos enviados que leer.'};/* Ladrillo808 */
   function vv(a,F,m){var v=gen?F.fin[m.id]:getCal(sel,a.id,m.id);var s_=((v===null||v===''||v===undefined)?'vacío':lvDec(v));return gen?s_:m.nombre.toLowerCase()+' '+s_}/* Ladrillo456 */
   D.alumnos.forEach(function(a){if(a.es_baja)return;
-    var F=gen?finalesDe(a):null,pg=gen?promGrado(a):promPeriodo(a,sel),cola,pts=[];
-    if(gen)cola=(pg!==''&&pg!=='- - -')?'Promedio de grado '+lvDec(pg):'Sin promedio de grado';
+    var F=gen?gFinales(a):null,pg=gen?gProm(a):promPeriodo(a,sel),cola,pts=[];/* Ladrillo808 */
+    if(gen)cola=(pg!==''&&pg!=='- - -')?'Promedio '+(gEnv().length===3?'de grado ':'')+lvDec(pg):'Sin promedio todavía';
     else cola=(pg!=='')?'Promedio '+lvDec(pg):'';
     D.campos.filter(function(c){return matsDeCampo(c.id).length}).forEach(function(c,ci){var ms=matsDeCampo(c.id);
       pts.push({scr:(ci===0?0:mats.indexOf(ms[0])),t:(ci===0?a.nombre.toLowerCase()+'. ':'')+(gen?'':c.corto+': ')+ms.map(function(m){return vv(a,F,m)}).join(', ')+'.'})});
