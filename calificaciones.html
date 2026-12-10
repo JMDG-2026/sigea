@@ -1571,9 +1571,10 @@ function hojaAcuse(){var R=acuFilas(),nc=D.materias.length,wm=Math.max(4,Math.fl
   h+='<div class="rep-sello">👑 Generado desde el SIGEA · Huella de verificación: '+hu+' · Actualización '+D.actualizacion+'</div></section>';
   return h;}
 function acuseVer(){sheet('<div class="boleta">'+hojaAcuse()+'</div><div class="bs2"><button class="btn" id="acuPr">🖨️ Imprimir acuse</button><button class="btn gris" id="shX">Cerrar</button></div>');
-  $('#shX').onclick=cerrar;$('#acuPr').onclick=function(){imprimirAcuse();};}
+  $('#shX').onclick=cerrar;$('#acuPr').onclick=function(){imprimirAcuse();};pdfAyuda('acuPr');/* Ladrillo831 */}
 function imprimirAcuse(){var pa=document.getElementById('printArea');pa.innerHTML=hojaAcuse();
-  document.body.classList.add('imprimiendo');setTimeout(function(){window.print();setTimeout(function(){document.body.classList.remove('imprimiendo');pa.innerHTML='';},300);},80);}
+  var tit=document.title;document.title='Acuse definitivo '+D.grupo.grado+D.grupo.letra;/* Ladrillo831: el PDF sale con este nombre */
+  document.body.classList.add('imprimiendo');setTimeout(function(){window.print();setTimeout(function(){document.body.classList.remove('imprimiendo');pa.innerHTML='';document.title=tit;},300);},80);}
 document.addEventListener('click',function(e){var t=e.target.closest('[data-acuse]');if(t){e.preventDefault();acuseVer();}});
 
 /* ===== AVISO ANTES DE ENVIAR (Ladrillo 419): al enviar, ya no se pueden modificar las calificaciones ===== */
