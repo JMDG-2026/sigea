@@ -208,6 +208,9 @@ table.rep-t{width:100%;border-collapse:collapse;table-layout:fixed;font-size:.74
   .rep *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
 }
 .stab.imp{background:#fff8e1;border:1px solid #c9b98a;color:#6b5a1a}
+/* Ladrillo829: el boton lila «Prom. de Sec.» (solo 3o) y su lista */
+.stab.psec{background:#efe8f8;border:1px solid #c9b6e4;color:#5a3d8a}
+table.pst{width:100%;border-collapse:collapse;table-layout:fixed;font-size:.8em;margin-top:6px}.pst th,.pst td{border:1px solid #9a8757;text-align:center;padding:3px 2px}.pst th{background:#efe6c8;color:#3a2f10;font-size:.85em}.pst td.l{text-align:left;padding-left:6px}.pst td.n{color:#555}.pst td.ps{font-weight:800;background:#f5eefb}.pst tr.bj td{color:#999}.pst tr{page-break-inside:avoid;break-inside:avoid}
 /* Ladrillo432: las tres hermanas (Calificaciones, Inasistencias, Observaciones) son tarjetitas de color */
 #subtabs{gap:8px}
 #subtabs .stab{background:#e8eefb;border:1px solid #b3c3e6;color:#2a3b5e;box-shadow:0 2px 6px rgba(31,45,74,.14)}
@@ -598,6 +601,29 @@ function resGraf(){return resAbre()}
 function resTabla(){return true}/* Ladrillo808 */
 function repMarca(){try{return localStorage.getItem(LS_KEY+'_rep')==='1'}catch(e){return false}}
 function repPon(){try{localStorage.setItem(LS_KEY+'_rep','1')}catch(e){}}
+/* Ladrillo829 - INICIO. PROM. DE SEC. (solo 3o): la corona manda los promedios ya calculados dentro de los datos del Periodo 3 (psec); la pagina solo los pinta. */
+var PSEC;/* undefined = todavia no se lee */
+function psecEs3(){return Number(D.grupo.grado)===3}
+function psecDatos(){if(PSEC===undefined){PSEC=null;try{var d=D.datos&&D.datos[3]&&D.datos[3].psec;if(d)PSEC=d;else{var t=localStorage.getItem(LS_KEY+'_psec');if(t)PSEC=JSON.parse(t)}}catch(e){}}return PSEC}
+function psecPon(o){PSEC=o;try{localStorage.setItem(LS_KEY+'_psec',JSON.stringify(o))}catch(e){}}
+function psecEstado(){var ps=psecDatos();
+  if(EST[3]!=='blindado'||!ps)return {ok:false,msg:'Se abre cuando el director cierre el Periodo 3 de tu grupo y estén los promedios de 1° y 2°.'};
+  var f=0;D.alumnos.forEach(function(a){if(a.es_baja||a.es_np)return;var r=ps[a.id];if(!r||r.p1===''||r.p2==='')f++});
+  if(f)return {ok:false,msg:'Faltan los promedios de 1° o 2° de '+f+' alumno'+(f===1?'':'s')+'. Avísale al director.'};
+  return {ok:true,msg:''}}
+function psecNum(v){if(v===''||v===null||v===undefined)return '';if(typeof v==='number')return v===10?'10':v.toFixed(1);return String(v)}
+function hojaPsec(){var ps=psecDatos()||{};
+  var h='<section class="rep"><div class="rep-top"><img src="'+D.logo_izq+'" class="li" alt="">';
+  h+='<div class="rep-h"><b>ESCUELA TELESECUNDARIA 171 «24 DE FEBRERO»</b><span>'+D.grupo.grado+'° GRADO, GRUPO "'+D.grupo.letra+'"  ·  CCT: '+D.escuela.cct+'</span><span>CICLO ESCOLAR: '+D.ciclo+'</span><span class="vino">PROMEDIOS DE SECUNDARIA · '+D.grupo.grado+'° '+D.grupo.letra+'</span></div><img src="'+D.logo_der+'" class="ld" alt=""></div>';
+  h+='<table class="pst"><colgroup><col style="width:9%"><col style="width:41%"><col style="width:12%"><col style="width:12%"><col style="width:12%"><col style="width:14%"></colgroup><tr><th>N.º</th><th>NOMBRE</th><th>1.º</th><th>2.º</th><th>3.º</th><th>PROM. SEC.</th></tr>';
+  D.alumnos.forEach(function(a,i){var r=ps[a.id]||{};h+='<tr'+(a.es_baja?' class="bj"':'')+'><td class="n">'+(typeof a.n==='number'?a.n:i+1)+'</td><td class="l">'+esc(a.nombre)+(a.es_baja?' · BAJA':'')+'</td><td>'+psecNum(r.p1)+'</td><td>'+psecNum(r.p2)+'</td><td>'+psecNum(r.p3)+'</td><td class="ps">'+psecNum(r.ps)+'</td></tr>'});
+  h+='</table><div class="rep-fi"><b>'+D.rotulo+'</b><div class="ln"></div><b>'+esc(D.docente)+'</b></div><div class="rep-sello">👑 Generado desde el SIGEA · DOCUMENTO NO OFICIAL</div></section>';return h}
+function psecAbre(){var e=psecEstado();if(!e.ok){toast('🔒 '+e.msg);return}
+  sheet('<div class="boleta">'+hojaPsec()+'</div><div class="bs2"><button class="btn" id="psP">🖨️ Imprimir</button><button class="btn gris" id="shX">Cerrar</button></div>');
+  $('#shX').onclick=cerrar;$('#psP').onclick=psecImprime;}
+function psecImprime(){var pa=document.getElementById('printArea');pa.innerHTML=hojaPsec();
+  document.body.classList.add('imprimiendo');setTimeout(function(){window.print();setTimeout(function(){document.body.classList.remove('imprimiendo');pa.innerHTML=''},300)},80);}
+/* Ladrillo829 - FIN */
 function resRep(){return EST[1]==='blindado'}   /* Ladrillo798: los reportes se habilitan solo con el Periodo 1 BLINDADO por el director (antes bastaba con enviarlo) */
 function resAuto(){return 'gen'}/* Ladrillo808: la tabla de Generales ya no salta de periodo en periodo: siempre es Generales */
 /* Ladrillo808 - INICIO. GENERALES POR ETAPAS: cada materia muestra la nota de los periodos ENVIADOS (si son varios, su promedio); el PROMEDIO del alumno sale solo cuando TODOS los periodos enviados estan BLINDADOS (si no, guiones) */
@@ -611,7 +637,7 @@ function vistaResumen(){
   _espPerSel=resAuto();/* Ladrillo555: sin barra de periodos; se muestra lo mas reciente */
   var h='';
   if(_resVista==='tabla'&&!resTabla())_resVista='graf';
-  h+='<div class="subtabs" style="margin-bottom:10px"><button class="stab '+(_resVista==='tabla'?'sel':'')+(resTabla()?'':' off')+'" data-rv="tabla">📋 Tabla</button><button class="stab '+(_resVista==='graf'?'sel':'')+(resGraf()?'':' off')+'" data-rv="graf">📊 Gráficas</button><button class="stab imp'+(resRep()?'':' off')+'" data-printall="1">🖨️ Reportes de evaluación</button></div>';
+  h+='<div class="subtabs" style="margin-bottom:10px"><button class="stab '+(_resVista==='tabla'?'sel':'')+(resTabla()?'':' off')+'" data-rv="tabla">📋 Tabla</button><button class="stab '+(_resVista==='graf'?'sel':'')+(resGraf()?'':' off')+'" data-rv="graf">📊 Gráficas</button><button class="stab imp'+(resRep()?'':' off')+'" data-printall="1">🖨️ Reportes de evaluación</button>'+(psecEs3()?'<button class="stab psec'+(psecEstado().ok?'':' off')+'" data-psec="1">🎓 Prom. de Sec.</button>':'')+'</div>';/* Ladrillo829 */
   if(_resVista==='tabla')return h+tablaResumen(r)+boletasLista(r);
   if(!disp.length)return h+'<div class="card"><div class="hint">Todavía no hay promedios para graficar: un promedio de periodo se calcula cuando un alumno tiene <b>todas</b> sus calificaciones. Prueba el <b>Escenario B</b> o <b>C</b> del panel de maqueta.</div></div>'+boletasLista(r);
   var pe=_espPerEfectivo();if(disp.indexOf(pe)<0)pe=disp[disp.length-1];
@@ -1025,7 +1051,7 @@ function render(){if(S.hoja==='RES'&&!resAbre())S.hoja='DIAG';lvSiCambio();persi
 function guardado(){var s=$("#save");s.textContent="guardando…";clearTimeout(guardado.t);guardado.t=setTimeout(function(){persistir()},300)}
 /* ===== eventos ===== */
 document.addEventListener('click',function(e){
-  var t=e.target.closest('[data-h],[data-s],[data-campo],[data-dcampo],[data-mes],[data-ci],[data-ip],[data-im],[data-rp],[data-rv],[data-bol],[data-print],[data-printall],[data-d]');
+  var t=e.target.closest('[data-h],[data-s],[data-campo],[data-dcampo],[data-mes],[data-ci],[data-ip],[data-im],[data-rp],[data-rv],[data-bol],[data-print],[data-printall],[data-psec],[data-d]');
   if(!t){if(!e.target.closest('#menu,#dots'))$("#menu").classList.remove('on');return}
   var p=S.hoja;
   if(t.dataset.h){var hv=t.dataset.h;if(hv==='RES'&&!resAbre()){toast('🔒 Generales se habilita cuando envías el Diagnóstico o el Periodo 1.');return}if(hv!=='RES'&&hv!=='DIAG'&&EST[hv]==='apagado'){toast('🔒 '+D.razon[hv]);return}S.hoja=hv;S.sub='cal';render();return}
@@ -1035,6 +1061,7 @@ document.addEventListener('click',function(e){
   if(t.dataset.mes!==undefined){S.mes=+t.dataset.mes;render();return}
   if(t.dataset.rp!==undefined){_espPerSel=(t.dataset.rp==='DIAG'||t.dataset.rp==='gen')?t.dataset.rp:parseInt(t.dataset.rp,10);render();return}
   if(t.dataset.rv!==undefined){if((t.dataset.rv==='tabla'&&!resTabla())||(t.dataset.rv==='graf'&&!resGraf())){toast(t.dataset.rv==='tabla'?'🔒 La tabla se habilita cuando envías el Periodo 1.':'🔒 Las gráficas se habilitan cuando envías el Diagnóstico o el Periodo 1.');return}_resVista=t.dataset.rv;render();return}
+  if(t.dataset.psec!==undefined){psecAbre();return}/* Ladrillo829 */
   if(t.dataset.print!==undefined){imprimir([t.dataset.print]);return}
   if(t.dataset.printall!==undefined){if(!resRep()){toast('🔒 Los reportes de evaluación se habilitan cuando el director revisa y blinda el Periodo 1.');return}imprimir(D.alumnos.map(function(a){return a.id}));return}
   if(t.dataset.bol){sheet(boleta(t.dataset.bol));var x=$('#shX');if(x)x.onclick=cerrar;return}
@@ -1282,7 +1309,7 @@ function aplicarActualizacion(c){var P=planActualizacion(c),nuevos={};
   D.alumnos=c.alumnos.map(function(a){var o=JSON.parse(JSON.stringify(a));return o});
   Object.keys(c.datos||{}).forEach(function(k){var d=c.datos[k];
     if(k==='DIAG'){if(!CAP.DIAG)CAP.DIAG={};Object.keys(d.diag||{}).forEach(function(a){CAP.DIAG[a]=JSON.parse(JSON.stringify(d.diag[a]))})}
-    else{var q=pcap(k);Object.keys(d.cal||{}).forEach(function(a){q.cal[a]=JSON.parse(JSON.stringify(d.cal[a]))});Object.keys(d.fal||{}).forEach(function(a){q.fal[a]=JSON.parse(JSON.stringify(d.fal[a]))});Object.keys(d.obs||{}).forEach(function(a){q.obs[a]=d.obs[a]});}});
+    else{var q=pcap(k);Object.keys(d.cal||{}).forEach(function(a){q.cal[a]=JSON.parse(JSON.stringify(d.cal[a]))});Object.keys(d.fal||{}).forEach(function(a){q.fal[a]=JSON.parse(JSON.stringify(d.fal[a]))});Object.keys(d.obs||{}).forEach(function(a){q.obs[a]=d.obs[a]});if(d.psec)psecPon(JSON.parse(JSON.stringify(d.psec)));/* Ladrillo829 */}});
   if(EST[1]==='enviado'||EST[1]==='blindado')repPon();
   ['DIAG',1,2,3].forEach(function(k){EST[k]=P['f'+k]});
   ordenaAlumnos();D.actualizacion=c.actualizacion;
