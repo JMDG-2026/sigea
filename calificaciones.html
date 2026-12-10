@@ -618,11 +618,14 @@ function hojaPsec(){var ps=psecDatos()||{};
   h+='<table class="pst"><colgroup><col style="width:9%"><col style="width:41%"><col style="width:12%"><col style="width:12%"><col style="width:12%"><col style="width:14%"></colgroup><tr><th>N.º</th><th>NOMBRE</th><th>1.º</th><th>2.º</th><th>3.º</th><th>PROM. SEC.</th></tr>';
   D.alumnos.forEach(function(a,i){var r=ps[a.id]||{};h+='<tr'+(a.es_baja?' class="bj"':'')+'><td class="n">'+(typeof a.n==='number'?a.n:i+1)+'</td><td class="l">'+esc(a.nombre)+(a.es_baja?' · BAJA':'')+'</td><td>'+psecNum(r.p1)+'</td><td>'+psecNum(r.p2)+'</td><td>'+psecNum(r.p3)+'</td><td class="ps">'+psecNum(r.ps)+'</td></tr>'});
   h+='</table><div class="rep-fi"><b>'+D.rotulo+'</b><div class="ln"></div><b>'+esc(D.docente)+'</b></div><div class="rep-sello">👑 Generado desde el SIGEA · DOCUMENTO NO OFICIAL</div></section>';return h}
+/* Ladrillo830: la opcion de guardar PDF a la vista (la usan Prom. de Sec. y el recibo de oficializacion) */
+function pdfAyuda(id){var b=$('#'+id);if(!b)return;b.textContent='🖨️ Imprimir o guardar PDF';var ay=document.createElement('p');ay.className='hint';ay.style.cssText='margin:8px 2px 0;text-align:center';ay.textContent='Para guardarlo como PDF: toca el botón y, en «Destino» (o «Impresora»), escoge «Guardar como PDF».';b.parentNode.parentNode.insertBefore(ay,b.parentNode)}
 function psecAbre(){var e=psecEstado();if(!e.ok){toast('🔒 '+e.msg);return}
   sheet('<div class="boleta">'+hojaPsec()+'</div><div class="bs2"><button class="btn" id="psP">🖨️ Imprimir</button><button class="btn gris" id="shX">Cerrar</button></div>');
-  $('#shX').onclick=cerrar;$('#psP').onclick=psecImprime;}
+  $('#shX').onclick=cerrar;$('#psP').onclick=psecImprime;pdfAyuda('psP');}
 function psecImprime(){var pa=document.getElementById('printArea');pa.innerHTML=hojaPsec();
-  document.body.classList.add('imprimiendo');setTimeout(function(){window.print();setTimeout(function(){document.body.classList.remove('imprimiendo');pa.innerHTML=''},300)},80);}
+  var tit=document.title;document.title='Promedios de Secundaria '+D.grupo.grado+D.grupo.letra;/* Ladrillo830: el PDF sale con este nombre */
+  document.body.classList.add('imprimiendo');setTimeout(function(){window.print();setTimeout(function(){document.body.classList.remove('imprimiendo');pa.innerHTML='';document.title=tit},300)},80);}
 /* Ladrillo829 - FIN */
 function resRep(){return EST[1]==='blindado'}   /* Ladrillo798: los reportes se habilitan solo con el Periodo 1 BLINDADO por el director (antes bastaba con enviarlo) */
 function resAuto(){return 'gen'}/* Ladrillo808: la tabla de Generales ya no salta de periodo en periodo: siempre es Generales */
@@ -1532,9 +1535,10 @@ function firmaSello(){var f=fsImg(D.firma_dir),s=fsImg(D.sello_dir);
   return '<div class="fs">'+(s?'<img class="im-s" src="'+s+'" alt="">':'')+(f?'<img class="im-f" src="'+f+'" alt="">':'')+'</div>';}
 function firmaHueco(){return (fsImg(D.firma_dir)||fsImg(D.sello_dir))?'<div class="fs"></div>':'';}
 function reciboOficial(p){sheet('<div class="boleta">'+hojaRecibo(p)+'</div><div class="bs2"><button class="btn" id="recPr">🖨️ Imprimir recibo</button><button class="btn gris" id="shX">Cerrar</button></div>');
-  $('#shX').onclick=cerrar;$('#recPr').onclick=function(){imprimirRecibo(p);};}
+  $('#shX').onclick=cerrar;$('#recPr').onclick=function(){imprimirRecibo(p);};pdfAyuda('recPr');/* Ladrillo830 */}
 function imprimirRecibo(p){var pa=document.getElementById('printArea');pa.innerHTML=hojaRecibo(p);
-  document.body.classList.add('imprimiendo');setTimeout(function(){window.print();setTimeout(function(){document.body.classList.remove('imprimiendo');pa.innerHTML='';},300);},80);}
+  var tit=document.title;document.title='Recibo '+(p==='DIAG'?'Diagnóstico':'Periodo '+p)+' '+D.grupo.grado+D.grupo.letra;/* Ladrillo830: el PDF sale con este nombre */
+  document.body.classList.add('imprimiendo');setTimeout(function(){window.print();setTimeout(function(){document.body.classList.remove('imprimiendo');pa.innerHTML='';document.title=tit;},300);},80);}
 
 /* ===== Ladrillo447: ACUSE DEFINITIVO DE RESULTADOS (lo que el maestro recibe e imprime cuando el director cierra el Periodo 3) ===== */
 function acuseCard(){return '<div class="card acu-card"><div class="acu-ic">🏅</div><div class="acu-tx"><b>Acuse definitivo de resultados</b>El director ya cerró el Periodo 3. Aquí está tu acuse de que cumpliste con tus calificaciones y asistencias: imprímelo con la firma y el sello del director.</div><button class="btn verde" data-acuse="1">Ver e imprimir</button></div>';}
