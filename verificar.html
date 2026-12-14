@@ -108,8 +108,10 @@ function pinta(r){
   dl.appendChild(fila('Alumno',r.alumno,'alumno'));
   dl.appendChild(fila('Constancia',r.tipo));
   var par=el('div','fila par');
-  var a=el('div');a.appendChild(el('dt','','Folio'));a.appendChild(el('dd','',(r.folio||'')+(r.ciclo?'  ·  ciclo '+r.ciclo:'')));
-  par.appendChild(a);dl.appendChild(par);
+  var a=el('div');a.appendChild(el('dt','','Folio'));a.appendChild(el('dd','',r.folio||''));
+  par.appendChild(a);
+  if(r.ciclo){var cx=String(r.ciclo),ct=/^\d{4}$/.test(cx)?(cx+'-'+(Number(cx)+1)):cx;var a2=el('div');a2.appendChild(el('dt','','Ciclo escolar'));a2.appendChild(el('dd','',ct));par.appendChild(a2);}
+  dl.appendChild(par);
   var par2=el('div','fila par');
   var b1=el('div');b1.appendChild(el('dt','','Expedida'));b1.appendChild(el('dd','',fecha(r.emitida)));
   var b2=el('div');b2.appendChild(el('dt','',e==='vencida'?'Venció':(e==='invalidada'?'Vigencia hasta':'Vigente hasta')));b2.appendChild(el('dd','',fecha(r.vence)));
