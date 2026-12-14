@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Verificar constancia · Telesecundaria 171 «24 de Febrero»</title>
+<meta name="description" content="Verificación de constancias de la escuela.">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<style>
+:root{--navy:#1f2d4a;--wine:#8b3a52;--ink:#27324a;--mute:#6b7388;--line:#e3d5da;--card:#fff;
+--verde:#1e8449;--verde-f:#e6f4ea;--ambar:#9a6a00;--ambar-f:#fff4d6;--rojo:#b03030;--rojo-f:#fbe9e7;--gris:#5b6475;--gris-f:#eceef3}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{font-family:"Segoe UI",system-ui,-apple-system,Roboto,sans-serif;color:var(--ink);background:linear-gradient(160deg,#f1f3f9 0%,#ecdde3 100%);min-height:100vh;padding:16px 16px 40px}
+.app{max-width:520px;margin:0 auto}
+header{display:flex;gap:10px;align-items:center;padding:6px 2px 14px}
+header .ico{font-size:28px;line-height:1}
+header h1{margin:0;font-size:1.02em;color:var(--navy);line-height:1.2}
+header small{display:block;color:var(--wine);font-weight:600;font-size:.82em;margin-top:2px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;box-shadow:0 6px 22px rgba(31,45,74,.08);overflow:hidden}
+.est{padding:22px 18px 18px;text-align:center}
+.est .big{font-size:46px;line-height:1}
+.est h2{margin:8px 0 4px;font-size:1.28em;letter-spacing:.02em}
+.est p{margin:0;font-size:.95em;line-height:1.4}
+.est.vigente{background:var(--verde-f);color:var(--verde)}
+.est.vencida{background:var(--ambar-f);color:var(--ambar)}
+.est.invalidada{background:var(--rojo-f);color:var(--rojo)}
+.est.no_existe,.est.espera{background:var(--gris-f);color:var(--gris)}
+.est p{color:var(--ink)}
+dl{margin:0;padding:6px 18px 4px}
+.fila{padding:11px 0;border-top:1px solid var(--line)}
+.fila:first-child{border-top:0}
+dt{font-size:.74em;text-transform:uppercase;letter-spacing:.06em;color:var(--mute);font-weight:700}
+dd{margin:3px 0 0;font-size:1.02em;color:var(--navy);font-weight:600;word-break:break-word}
+dd.alumno{font-size:1.2em}
+.par{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.aviso{margin:6px 18px 18px;padding:12px 14px;border-radius:12px;background:#f6f1f3;border:1px solid var(--line);font-size:.88em;line-height:1.45;color:var(--ink)}
+.aviso b{color:var(--wine)}
+.pie{margin:14px 4px 0;text-align:center;color:var(--mute);font-size:.78em;line-height:1.45}
+form{padding:0 18px 18px;display:flex;gap:8px}
+input{flex:1;min-width:0;border:1px solid var(--line);border-radius:12px;padding:12px;font-size:1em;font-family:ui-monospace,Menlo,Consolas,monospace;text-transform:uppercase}
+button{border:0;background:var(--navy);color:#fff;border-radius:12px;padding:12px 18px;font-size:1em;font-weight:700;cursor:pointer}
+button.sec{background:#fff;color:var(--navy);border:1px solid var(--navy);margin:0 18px 18px;width:calc(100% - 36px)}
+.gira{display:inline-block;animation:g 1s linear infinite}
+@keyframes g{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.gira{animation:none}}
+</style>
+</head>
+<body>
+<div class="app">
+  <header><div class="ico">🎓</div><div><h1>Verificar constancia<small>Telesecundaria 171 «24 de Febrero»</small></h1></div></div>
+  <main class="card" id="tarjeta" aria-live="polite"></main>
+  <p class="pie">Esta consulta solo confirma que la constancia fue expedida por la escuela.<br>No muestra CURP, matrícula, calificaciones ni domicilio.</p>
+</div>
+<script>
+/* Las bodegas se nombran por letra (igual que en la página del docente): n = 26-27, p = pruebas del Taller.
+   Una dirección larga SOLO vale si es exactamente una de estas dos: así un QR falso no puede apuntar a otro servidor que conteste «VÁLIDA». */
+var BCORTAS={n:'https://script.google.com/macros/s/AKfycbw0cNYsqyeoLWOoXJ1gZ69TqHfYTNlazbU4eLI6n5axc4vRn1S2iW1b3RqSbfmfgyrv/exec',p:'https://script.google.com/macros/s/AKfycbwSzbtVYd-DdopI8tC95Ao1gWXiWzQf4_wZHJQolq5GBTyuGtwLvJrkMj1JkV01clKVUQ/exec'};
+var COD_RE=/^CF-[0-9A-F]{10,16}$/;
+var MESES=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
+var T=document.getElementById('tarjeta');
+function el(tag,cls,txt){var e=document.createElement(tag);if(cls)e.className=cls;if(txt!==undefined)e.textContent=txt;return e;}
+function fecha(s){var m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(String(s||''));return m?(Number(m[3])+' de '+MESES[Number(m[2])-1]+' de '+m[1]):String(s||'');}
+function bodega(v){
+  if(!v)return '';
+  if(Object.prototype.hasOwnProperty.call(BCORTAS,v))return BCORTAS[v];
+  for(var k in BCORTAS)if(BCORTAS[k]===v)return v;
+  return '';
+}
+var C='',B='';
+try{
+  (location.hash||'').replace(/^#/,'').split('&').forEach(function(x){
+    var i=x.indexOf('=');if(i<0)return;
+    var n=x.slice(0,i),v=decodeURIComponent(x.slice(i+1));
+    if(n==='c')C=v.toUpperCase().replace(/\s+/g,'');
+    if(n==='b')B=bodega(v);
+  });
+}catch(e){}
+if(!B)B=BCORTAS.n;   // sin letra, la bodega de la escuela (26-27)
+
+function limpia(){while(T.firstChild)T.removeChild(T.firstChild);}
+function estado(cls,ico,tit,msg){
+  var d=el('div','est '+cls);d.appendChild(el('div','big',ico));d.appendChild(el('h2','',tit));if(msg)d.appendChild(el('p','',msg));return d;
+}
+function espera(){limpia();var d=estado('espera','','Consultando…','Un momento.');d.firstChild.innerHTML='';var g=el('span','gira','⏳');d.firstChild.appendChild(g);T.appendChild(d);}
+function fila(rot,val,cls){var f=el('div','fila');f.appendChild(el('dt','',rot));f.appendChild(el('dd',cls||'',val));return f;}
+function formulario(){
+  var f=document.createElement('form');
+  var i=document.createElement('input');i.placeholder='CF-XXXXXXXXXX';i.setAttribute('aria-label','Código de la constancia');i.autocomplete='off';i.autocapitalize='characters';i.spellcheck=false;
+  var b=el('button','','Consultar');b.type='submit';
+  f.appendChild(i);f.appendChild(b);
+  f.onsubmit=function(ev){ev.preventDefault();C=i.value.toUpperCase().replace(/\s+/g,'');consulta();};
+  return f;
+}
+function pinta(r){
+  limpia();
+  var e=r&&r.estado;
+  if(e==='vigente'){T.appendChild(estado('vigente','✔','CONSTANCIA VÁLIDA','Fue expedida por la escuela y está vigente.'));}
+  else if(e==='vencida'){T.appendChild(estado('vencida','⏳','VÁLIDA, PERO VENCIDA','Fue expedida por la escuela, pero ya terminó su vigencia.'));}
+  else if(e==='invalidada'){T.appendChild(estado('invalidada','✖','CONSTANCIA INVALIDADA','La escuela la dejó sin efecto. No la aceptes.'));}
+  else{
+    T.appendChild(estado('no_existe','?','NO SE ENCONTRÓ','Este código no corresponde a ninguna constancia de la escuela.'));
+    var av0=el('div','aviso');av0.innerHTML='Revisa que el código esté completo. Si el papel tiene un QR pero aquí no aparece, <b>no la aceptes</b> y consulta a la escuela.';T.appendChild(av0);
+    T.appendChild(formulario());return;
+  }
+  var dl=document.createElement('dl');
+  dl.appendChild(fila('Alumno',r.alumno,'alumno'));
+  dl.appendChild(fila('Constancia',r.tipo));
+  var par=el('div','fila par');
+  var a=el('div');a.appendChild(el('dt','','Folio'));a.appendChild(el('dd','',(r.folio||'')+(r.ciclo?'  ·  ciclo '+r.ciclo:'')));
+  par.appendChild(a);dl.appendChild(par);
+  var par2=el('div','fila par');
+  var b1=el('div');b1.appendChild(el('dt','','Expedida'));b1.appendChild(el('dd','',fecha(r.emitida)));
+  var b2=el('div');b2.appendChild(el('dt','',e==='vencida'?'Venció':(e==='invalidada'?'Vigencia hasta':'Vigente hasta')));b2.appendChild(el('dd','',fecha(r.vence)));
+  par2.appendChild(b1);par2.appendChild(b2);dl.appendChild(par2);
+  dl.appendChild(fila('Escuela',r.escuela||''));
+  if(r.cct)dl.appendChild(fila('C.C.T.',r.cct));
+  T.appendChild(dl);
+  var av=el('div','aviso');
+  av.innerHTML='<b>Compara con el papel.</b> El nombre y el folio de arriba deben ser los mismos que trae la constancia que tienes en la mano. Si no coinciden, no la aceptes.';
+  T.appendChild(av);
+}
+function falla(titulo,msg){
+  limpia();T.appendChild(estado('espera','⚠️',titulo,msg));
+  var b=el('button','sec','Intentar otra vez');b.onclick=consulta;T.appendChild(b);
+}
+function consulta(){
+  if(!C){limpia();T.appendChild(estado('espera','🔎','Escribe el código','Lo trae el QR de la constancia, con la forma CF-…'));T.appendChild(formulario());return;}
+  if(!COD_RE.test(C)){pinta({estado:'no_existe'});return;}   // un código mal escrito ni se manda a la bodega
+  espera();
+  fetch(B,{method:'POST',redirect:'follow',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({op:'cons_verificar',codigo:C})})
+   .then(function(r){return r.json();})
+   .then(function(r){
+     if(r&&r.ok===false){
+       if(String(r.error||'').indexOf('muchas consultas')>=0)falla('Muchas consultas seguidas','Espera un minuto e inténtalo otra vez.');
+       else falla('No se pudo consultar','Inténtalo en un momento.');
+       return;}
+     pinta(r);})
+   .catch(function(){falla('Sin conexión','Revisa tu internet e inténtalo otra vez.');});
+}
+consulta();
+</script>
+</body>
+</html>
