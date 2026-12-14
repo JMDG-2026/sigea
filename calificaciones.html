@@ -222,6 +222,22 @@ table.pst{width:100%;border-collapse:collapse;table-layout:fixed;font-size:.8em;
 #subtabs .stab:nth-child(2){background:#fdeedd;border-color:#e4c39b;color:#7a4a14}
 #subtabs .stab:nth-child(3){background:#e6f4ec;border-color:#a9d4bb;color:#1f5a3c}
 #subtabs .stab.sel{background:var(--navy);border-color:var(--navy);color:#fff;box-shadow:0 3px 10px rgba(31,45,74,.35)}
+/* Ladrillo889: listas de asistencia del docente */
+.hoja.lis{background:#e3f1d3;border-color:#9cc56c;color:#2f5a14}
+.hoja.lis.sel{background:var(--navy);border-color:var(--navy);color:#fff}
+.lisFila{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:8px 0}
+.lisFila select{padding:9px 11px;border:1px solid #b9b2c6;border-radius:9px;font:inherit}
+.lisPrev{overflow:auto;border:1px solid #cfc8da;border-radius:10px;background:#fff;margin-top:8px;max-height:70vh}
+.lisPrev .lisHoja{zoom:.62}
+.lisHoja{width:27.94cm;box-sizing:border-box;padding:1cm 1.8cm;background:#fff;color:#000;font-family:Arial,Helvetica,sans-serif;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.lisMb{text-align:center;font-weight:700;font-size:9pt;margin:0;line-height:1.15}
+.lisTit{text-align:center;font-weight:700;font-size:10pt;margin:5pt 0 4pt;line-height:1.15}
+table.lisT{border-collapse:collapse;table-layout:fixed;width:100%}
+table.lisT td,table.lisT th{border:.5pt solid #000;padding:0 .03cm;text-align:center;overflow:hidden;white-space:nowrap;line-height:1;color:#000}
+table.lisT td.nom{text-align:left;font-size:7pt}
+table.lisFir{border-collapse:collapse;table-layout:fixed;width:100%;margin-top:6pt}
+table.lisFir td{text-align:center;font-size:8pt;padding:0;height:.34cm;line-height:1}
+@media print{@page lis{size:letter landscape;margin:0}.lisImp{page:lis}.lisImp .lisHoja{zoom:1}}
 /* Ladrillo396: encabezados fijos al bajar (solo pantalla grande) */
 @media(min-width:900px){
 .hojasbar{position:sticky;top:0;z-index:30;background:rgb(239,236,243);backdrop-filter:blur(6px);padding-top:6px}
@@ -1026,10 +1042,12 @@ function renderChrome(){
     if(e==='blindado'){c+=' bli';lab+=' ✓🔒'}else if(e==='enviado'){c+=' env';lab+=' 📤'}else if(e==='apagado')c+=' off';
     if(sel)c+=' sel';hh+='<button class="'+c+'" data-h="'+p+'">'+lab+'</button>';});
   hh+='<button class="hoja res'+(S.hoja==='RES'?' sel':'')+(resAbre()?'':' off')+'" data-h="RES">📊 Generales</button>';
+  if(lisHay())hh+='<button class="hoja lis'+(S.hoja==='LIS'?' sel':'')+'" data-h="LIS">📅 Listas de asistencia</button>';   /* Ladrillo889 */
   $("#hojas").innerHTML=hh;
   var h=S.hoja,av='',st='';
   if(h==='DIAG'){var ed=EST.DIAG;av=ed==='abierto'?'<div class="aviso azul">✍️ Captura con calma: la página guarda tu avance sola. '+(envWeb()?'También se respalda en la bodega.':'De vez en cuando usa <b>⋯ → Guardar mi avance</b> para tener un respaldo que sí puedas ver.')+'</div>':(ed==='enviado'?'<div class="aviso azul">📤 <b>Diagnóstico enviado (provisional).</b> Se vuelve definitivo cuando el director lo acepte y lo blinde. Si la corona lo rechaza, una actualización lo reabre sin perder lo que capturaste.</div>':'<div class="aviso oro">🔒 <b>Diagnóstico blindado</b> por el director. Solo lectura: lo que ves ya está en el SIGEA.</div>')}
   else if(h==='RES')av='';
+  else if(h==='LIS')av='';   /* Ladrillo889 */
   else{var e=EST[h];
     if(e==='blindado')av=solCierra(h)?'<div class="aviso oro">🔒 <b>Periodo '+h+' oficializado.</b> Solo lectura. Para corregirlo, habla con el director.</div>':(envWeb()?'<div class="aviso oro">🔒 <b>Periodo '+h+' blindado</b> por el director. Solo lectura. Si necesitas corregir algo, solicita que lo reabran.</div>':'<div class="aviso oro">🔒 <b>Periodo '+h+' blindado</b> por el director. Solo lectura. Si hay que corregir algo, el director lo hace y te llega una actualización.</div>');   /* Ladrillo805 */
     else if(e==='enviado')av=solCierra(h)?'<div class="aviso azul">📤 <b>Periodo '+h+' enviado.</b> Ya quedó oficializado: para corregirlo, habla con el director.</div>':(envWeb()?'<div class="aviso azul">📤 <b>Periodo '+h+' enviado (provisional).</b> Se vuelve definitivo cuando el director lo acepte y lo blinde. Si necesitas corregir algo, solicita que lo reabran.</div>':'<div class="aviso azul">📤 <b>Periodo '+h+' enviado (provisional).</b> Se vuelve definitivo cuando el director lo acepte y lo blinde. Si la corona lo rechaza, una actualización lo reabre sin perder lo que capturaste.</div>');   /* Ladrillo805 */
@@ -1038,20 +1056,21 @@ function renderChrome(){
   av+='<div id="solBox">'+solPieza(h)+'</div>';   /* Ladrillo803: el boton de solicitar que reabran el periodo */
   $("#avisoHoja").innerHTML=av;
   var sb='';
-  if(h!=='DIAG'&&h!=='RES'&&EST[h]!=='apagado'){var f=faltanCal(h),iv=falVacias(h),ab=(EST[h]==='abierto');
+  if(h!=='DIAG'&&h!=='RES'&&h!=='LIS'&&EST[h]!=='apagado'){var f=faltanCal(h),iv=falVacias(h),ab=(EST[h]==='abierto');   /* Ladrillo889 */
     sb='<button class="stab'+(S.sub==='cal'?' sel':'')+'" data-s="cal">Calificaciones'+(ab?(f>0?'<span class="bd">'+f+'</span>':'<span class="bd ok">✓</span>'):'')+'</button>'+
        '<button class="stab'+(S.sub==='ina'?' sel':'')+'" data-s="ina">Inasistencias'+(ab?(iv>0?'<span class="bd">'+iv+'</span>':'<span class="bd ok">✓</span>'):'')+'</button>'+
        '<button class="stab'+(S.sub==='obs'?' sel':'')+'" data-s="obs">Observaciones</button>';}
   $("#subtabs").innerHTML=sb;$("#subtabs").style.display=sb?'flex':'none';
   barra();}
 function barra(){var tx=$("#barTx"),b=$("#barBtn"),h=S.hoja;b.style.display='';b.disabled=false;b.className='btn';
+  if(h==='LIS'){tx.innerHTML='Listas de asistencia<small>Imprime la del mes y llénala a mano</small>';b.style.display='none';return}   /* Ladrillo889 */
   if((h==='DIAG'&&EST.DIAG!=='abierto'&&EST.DIAG!=='enviado')||h==='RES'||EST[h]==='apagado'||EST[h]==='blindado'){tx.innerHTML=h==='RES'?'Resumen del grupo<small>Solo lo que ya está en la página</small>':(EST[h]==='apagado'?'Periodo dormido<small>'+D.razon[h]+'</small>':'Solo lectura<small>Cerrado por el director</small>');if(EST[h]==='blindado'&&h!=='RES'){b.textContent='🧾 Recibo de oficialización';b.className='btn verde';return}b.style.display='none';return}
   if(EST[h]==='enviado'){tx.innerHTML=(h==='DIAG'?'Diagnóstico':'Periodo '+h)+' enviado 📤<small>'+envMini(h)+'</small>';b.textContent='Ver mi recibo';b.className='btn verde';return}
   var f=(h==='DIAG'?faltanDiag():faltanCal(h));
   if(f>0){tx.innerHTML='Faltan '+f+(f>1?' calificaciones':' calificación')+'<small>El envío se enciende cuando estén todas</small>';b.textContent='Revisar';}
   else{tx.innerHTML='¡Todo capturado! ✓<small>Ya puedes enviar</small>';b.textContent='Revisar y enviar';b.className='btn verde';}}
-function render(){if(S.hoja==='RES'&&!resAbre())S.hoja='DIAG';lvSiCambio();persistir();renderChrome();var h=S.hoja,v='';
-  if(h==='RES')v=vistaResumen();else if(h==='DIAG')v=vistaDiag();
+function render(){if(S.hoja==='RES'&&!resAbre())S.hoja='DIAG';if(S.hoja==='LIS'&&!lisHay())S.hoja='DIAG';lvSiCambio();persistir();renderChrome();var h=S.hoja,v='';   /* Ladrillo889 */
+  if(h==='RES')v=vistaResumen();else if(h==='LIS')v=vistaLis();else if(h==='DIAG')v=vistaDiag();
   else if(EST[h]==='apagado')v='<div class="card"><div class="hint">Cuando el director cierre el periodo anterior, esta hoja despierta sola: te llega un archivito de actualización y se abre aquí, con todo lo cerrado en solo lectura.</div></div>';
   else v=(S.sub==='obs')?vistaObs(h):(S.sub==='ina'?vistaIna(h):vistaCalifs(h));
   if(EST[1]==='blindado'&&EST[2]==='blindado'&&EST[3]==='blindado'&&(h==='3'||h==='RES'))v=acuseCard()+v; /* Ladrillo447 */ /* Ladrillo789 */
@@ -1062,7 +1081,7 @@ document.addEventListener('click',function(e){
   var t=e.target.closest('[data-h],[data-s],[data-campo],[data-dcampo],[data-mes],[data-ci],[data-ip],[data-im],[data-rp],[data-rv],[data-bol],[data-print],[data-printall],[data-psec],[data-d]');
   if(!t){if(!e.target.closest('#menu,#dots'))$("#menu").classList.remove('on');return}
   var p=S.hoja;
-  if(t.dataset.h){var hv=t.dataset.h;if(hv==='RES'&&!resAbre()){toast('🔒 Generales se habilita cuando envías el Diagnóstico o el Periodo 1.');return}if(hv!=='RES'&&hv!=='DIAG'&&EST[hv]==='apagado'){toast('🔒 '+D.razon[hv]);return}S.hoja=hv;S.sub='cal';render();return}
+  if(t.dataset.h){var hv=t.dataset.h;if(hv==='RES'&&!resAbre()){toast('🔒 Generales se habilita cuando envías el Diagnóstico o el Periodo 1.');return}if(hv==='LIS'&&!lisHay()){toast('Las listas de asistencia llegan con la próxima actualización de tu página.');return}/* Ladrillo889 */if(hv!=='RES'&&hv!=='DIAG'&&EST[hv]==='apagado'){toast('🔒 '+D.razon[hv]);return}S.hoja=hv;S.sub='cal';render();return}
   if(t.dataset.s){S.sub=t.dataset.s;render();return}
   if(t.dataset.dcampo!==undefined){S.dcampo=parseInt(t.dataset.dcampo,10);render();return}/* Ladrillo459 */
   if(t.dataset.campo!==undefined){S.campo=parseInt(t.dataset.campo,10);render();return}
@@ -1479,13 +1498,60 @@ function envInicia(){if(!envWeb())return;envCarga();
   if(Object.keys(ENV).some(function(p){return ENV[p].estado==='cola'&&ENV[p].motivo!=='llave';}))envProgramar(800);}
 envInicia();
 /* ===== ACTUALIZACION AUTOMATICA (Ladrillo 414): la pagina se pone al dia con lo que el director publico ===== */
+/* ===== Ladrillo889: LISTAS DE ASISTENCIA del docente (espejo de la hoja que imprime la corona; sale limpia, sin firma ni sello) ===== */
+var _lisMes=0;
+function lisHoy(){return new Date()}
+function lisHay(){var A=window.D&&D.asistencia;return !!(A&&A.meses&&Array.isArray(A.alumnos)&&Object.keys(A.meses).length)}
+function lisOrden(){var o=[];[8,9,10,11,12,1,2,3,4,5,6,7].forEach(function(n){if(D.asistencia.meses[String(n)])o.push(n)});return o}
+function lisAbre(m){var mm=D.asistencia.meses[String(m)],ap=D.asistencia.apertura||20;return new Date(mm.anio,m-2,ap)}
+function lisAbierto(m){var o=lisOrden();if(o[0]===m)return true;return lisHoy()>=lisAbre(m)}
+function lisPer(m){var r={p:0,nombre:'Mes '+m};[1,2,3].forEach(function(p){((D.meses&&D.meses[String(p)])||[]).forEach(function(e){if(e.n===m){r.p=p;r.nombre=e.nombre}})});return r}
+function lisFechaTxt(d){return d.getDate()+' de '+['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'][d.getMonth()]}
+function lisSinAc(t){return String(t).normalize('NFD').replace(/[̀-ͯ]/g,'').toUpperCase().trim()}
+function lisMembrete(){var fuera=['SUBSECRETARIA DE EDUCACION','DIRECCION DE EDUCACION','DEPARTAMENTO DE EDUCACION','JEFATURA DE SECTOR','SUPERVISORIA ESCOLAR'];
+  return (D.asistencia.membrete||[]).map(function(l){return String(l).trim()}).filter(function(l){var s=lisSinAc(l);return l&&!fuera.some(function(f){return s.indexOf(f)===0})}).join(' ')}
+function hojaLis(m){var A=D.asistencia,mm=A.meses[String(m)],dias=mm.dias,n=dias.length,al=A.alumnos,na=al.length;
+  var util=27.94-1.8-1.8,cn=0.8,cnom=6.0,cf=1.1,pd=n?((util-cn-cnom-cf)/n):0;
+  var alto=Math.max(0.45,Math.min(0.58,(21.59-1-1-2.97-2.5)/(na+1)));
+  var col=function(c){return c==='f'?'#D9D9D9':(c==='i'?'#BFBFBF':'')};
+  var h='<div class="lisHoja"><p class="lisMb">'+esc(lisMembrete())+'</p><p class="lisTit">'+esc(mm.titulo)+'</p>';
+  h+='<table class="lisT"><colgroup><col style="width:'+cn+'cm"><col style="width:'+cnom+'cm">';
+  for(var i=0;i<n;i++)h+='<col style="width:'+pd.toFixed(3)+'cm">';
+  h+='<col style="width:'+cf+'cm"></colgroup><tr style="height:'+alto.toFixed(2)+'cm"><th style="background:#F2F2F2;font-size:7pt">NÚM.</th><th style="background:#F2F2F2;font-size:7pt">NOMBRE DEL ALUMNO</th>';
+  for(i=0;i<n;i++){var c=col(dias.charAt(i));h+='<th style="background:'+(c||'#F2F2F2')+';font-size:6pt">'+(i+1)+'</th>'}
+  h+='<th style="background:#F2F2F2;font-size:6pt">FALTAS</th></tr>';
+  al.forEach(function(nm,j){h+='<tr style="height:'+alto.toFixed(2)+'cm"><td style="font-size:7pt">'+(j+1)+'</td><td class="nom">'+esc(nm)+'</td>';
+    for(var k=0;k<n;k++){var c2=col(dias.charAt(k));h+='<td'+(c2?' style="background:'+c2+'"':'')+'></td>'}
+    h+='<td></td></tr>'});
+  h+='</table>';
+  var ci=(A.firma_izq&&A.firma_izq.cargo)||[],cd=(A.firma_der&&A.firma_der.cargo)||[],k2=Math.max(ci.length,cd.length);
+  while(ci.length<k2)ci.unshift('');while(cd.length<k2)cd.unshift('');
+  h+='<table class="lisFir"><colgroup><col style="width:50%"><col style="width:50%"></colgroup>';
+  for(i=0;i<k2;i++)h+='<tr><td>'+esc(ci[i])+'</td><td>'+esc(cd[i])+'</td></tr>';
+  h+='<tr><td>&nbsp;</td><td>&nbsp;</td></tr><tr><td>'+'_'.repeat(34)+'</td><td>'+'_'.repeat(34)+'</td></tr>';
+  h+='<tr><td>'+esc((A.firma_izq&&A.firma_izq.nombre)||'')+'</td><td>'+esc((A.firma_der&&A.firma_der.nombre)||'')+'</td></tr></table></div>';
+  return h}
+function vistaLis(){var A=D.asistencia,o=lisOrden();
+  if(!_lisMes||!A.meses[String(_lisMes)]||!lisAbierto(_lisMes)){var cm=lisHoy().getMonth()+1,pick=0;o.forEach(function(n){if(lisAbierto(n))pick=n});if(A.meses[String(cm)]&&lisAbierto(cm))pick=cm;_lisMes=pick||o[0]}
+  var h='<div class="card"><div class="lisFila"><b>📅 Listas de asistencia</b></div><div class="hint">Se imprime en blanco, lista para llenar a mano. Sale limpia: sin firma ni sello.</div><div class="lisFila"><label>Mes: <select id="lisMes">',per=0;
+  o.forEach(function(n){var pe=lisPer(n);if(pe.p!==per){if(per)h+='</optgroup>';per=pe.p;h+='<optgroup label="Periodo '+per+'">'}
+    var ok=lisAbierto(n);h+='<option value="'+n+'"'+(ok?'':' disabled')+(n===_lisMes?' selected':'')+'>'+(ok?'✓ ':'🔒 ')+pe.nombre+(ok?'':' (se abre el '+lisFechaTxt(lisAbre(n))+')')+'</option>'});
+  if(per)h+='</optgroup>';
+  h+='</select></label> <button class="btn" onclick="lisImprimir()">🖨️ Imprimir o guardar PDF</button></div><div class="hint">Para guardarlo como PDF: toca el botón y, en «Destino» (o «Impresora»), escoge «Guardar como PDF».</div>';   /* Ladrillo891 */
+  h+='<div class="hint">Cada mes se abre el día '+(A.apertura||20)+' del mes anterior; los meses que ya pasaron siguen abiertos. Usa la fecha de este teléfono o computadora.</div>';
+  h+='<div class="lisPrev">'+hojaLis(_lisMes)+'</div></div>';return h}
+function lisImprimir(){var m=_lisMes;if(!lisHay()||!D.asistencia.meses[String(m)])return;if(!lisAbierto(m)){toast('🔒 Ese mes todavía no se abre.');return}
+  var pa=document.getElementById('printArea');pa.innerHTML='<div class="lisImp">'+hojaLis(m)+'</div>';
+  var tit=document.title;document.title='Lista de asistencias '+lisPer(m).nombre+' '+D.grupo.grado+D.grupo.letra;
+  document.body.classList.add('imprimiendo');setTimeout(function(){window.print();setTimeout(function(){document.body.classList.remove('imprimiendo');pa.innerHTML='';document.title=tit},300)},80)}
+document.addEventListener('change',function(e){if(e.target&&e.target.id==='lisMes'){_lisMes=parseInt(e.target.value,10);render()}});
 function webCuerpoAct(q){return {tipo:'actualizacion',pagina:PAGE_ID,actualizacion:q.actualizacion,alumnos:q.alumnos,estados:q.estados,datos:q.datos||{},reabrir:q.reabrir||[]};}
 function webActualiza(q){
   if(!q||!Number.isInteger(q.actualizacion)||q.actualizacion<=D.actualizacion||!Array.isArray(q.alumnos)||!q.estados)return false;
   var cu=webCuerpoAct(q),j=juezActualizacion(JSON.stringify({huella:huella(JSON.stringify(cu)),cuerpo:cu}));
   if(!j.ok)return false;
   var c=j.act,P=planActualizacion(c);
-  aplicarActualizacion(c);if(q.blindado)D.blindado=q.blindado;if(fsImg(q.firma_dir))D.firma_dir=q.firma_dir;if(fsImg(q.sello_dir))D.sello_dir=q.sello_dir;if(q.director&&typeof q.director==='object')D.director=q.director;if(typeof q.lugar==='string')D.lugar=q.lugar;
+  aplicarActualizacion(c);if(q.asistencia&&typeof q.asistencia==='object'&&q.asistencia.meses&&Array.isArray(q.asistencia.alumnos))D.asistencia=q.asistencia;/* Ladrillo889 */if(q.blindado)D.blindado=q.blindado;if(fsImg(q.firma_dir))D.firma_dir=q.firma_dir;if(fsImg(q.sello_dir))D.sello_dir=q.sello_dir;if(q.director&&typeof q.director==='object')D.director=q.director;if(typeof q.lugar==='string')D.lugar=q.lugar;
   try{envCarga();Object.keys(ENV).forEach(function(k){if(EST[k]!=='enviado')delete ENV[k];});envGuarda();}catch(e){}
   var h='<h3 style="margin:0 0 8px">🔄 Tu página se actualizó</h3><p>El director publicó la actualización '+c.actualizacion+'. Esto cambió:</p><ul>';
   P.altas.forEach(function(a){h+='<li>➕ <b>Entra:</b> '+esc(a.nombre)+'</li>';});
