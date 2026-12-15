@@ -646,7 +646,7 @@ function psecAbre(){var e=psecEstado();if(!e.ok){toast('🔒 '+e.msg);return}
   $('#shX').onclick=cerrar;$('#psP').onclick=psecImprime;pdfAyuda('psP');}
 function psecImprime(){var pa=document.getElementById('printArea');pa.innerHTML=hojaPsec();
   var tit=document.title;document.title='Promedios de Secundaria '+D.grupo.grado+D.grupo.letra;/* Ladrillo830: el PDF sale con este nombre */
-  document.body.classList.add('imprimiendo');setTimeout(function(){window.print();setTimeout(function(){document.body.classList.remove('imprimiendo');pa.innerHTML='';document.title=tit},300)},80);}
+  imprimirYLimpiar(pa,tit);}
 /* Ladrillo829 - FIN */
 function resRep(){return EST[1]==='blindado'}   /* Ladrillo798: los reportes se habilitan solo con el Periodo 1 BLINDADO por el director (antes bastaba con enviarlo) */
 function resAuto(){return 'gen'}/* Ladrillo808: la tabla de Generales ya no salta de periodo en periodo: siempre es Generales */
@@ -698,8 +698,26 @@ function hojaReporte(id){var a=porId(id),F=finalesDe(a),pg=promGrado(a),mats=D.m
   h+='<div class="rep-sello">👑 Generado desde el SIGEA · DOCUMENTO NO OFICIAL</div></section>';
   return h;}
 function boleta(id){return '<div class="boleta">'+hojaReporte(id)+'</div><div class="bs2"><button class="btn" data-print="'+id+'">🖨️ Imprimir este reporte</button><button class="btn gris" id="shX">Cerrar</button></div>';}
+/* Ladrillo910: IMPRIMIR DESDE EL CELULAR. window.print() en Android NO espera: la ventana del telefono pide el documento DESPUES, al tocar
+   «Guardar». Si la hoja ya se quito, el telefono se queda en «Preparando vista previa...» y no guarda nada. Aqui la hoja se queda hasta que
+   haya terminado: en la computadora (print() frena la pagina) se limpia al cerrarse la ventana; en el celular (no frena) se limpia cuando la
+   persona vuelve a la pagina, o a los 15 minutos, o al empezar la siguiente impresion. Una sola pieza para los cinco botones. */
+var _impPend=null;
+function imprimirYLimpiar(pa,tit){
+  var base=_impPend?_impPend.tit:tit;
+  if(_impPend)_impPend.cancela();
+  document.body.classList.add('imprimiendo');
+  var vivo=true,oculto=false,tm=null,job={tit:base};
+  function vis(){if(document.hidden){oculto=true}else if(oculto){setTimeout(limpiar,1500)}}
+  function limpiar(){if(!vivo)return;vivo=false;clearTimeout(tm);document.removeEventListener('visibilitychange',vis);
+    document.body.classList.remove('imprimiendo');pa.innerHTML='';if(base!==undefined)document.title=base;if(_impPend===job)_impPend=null}
+  job.cancela=function(){vivo=false;clearTimeout(tm);document.removeEventListener('visibilitychange',vis)};
+  _impPend=job;document.addEventListener('visibilitychange',vis);
+  setTimeout(function(){var t0=Date.now();window.print();
+    if(Date.now()-t0>600){limpiar()}else{tm=setTimeout(limpiar,900000)}},80);
+}
 function imprimir(ids){var pa=document.getElementById('printArea');pa.innerHTML=ids.map(hojaReporte).join('');
-  document.body.classList.add('imprimiendo');setTimeout(function(){window.print();setTimeout(function(){document.body.classList.remove('imprimiendo');pa.innerHTML=''},300)},80);}
+  imprimirYLimpiar(pa);}
 /* ===== Ladrillo380: dictado por voz (EXPERIMENTO). El boton solo aparece si el navegador sabe dictar; si no, la pagina queda como siempre. ===== */
 var DIC={rec:null,on:false,ta:null,base:'',tim:null};
 function dicBtn(){return document.getElementById('dicBtn')}
@@ -1543,7 +1561,7 @@ function vistaLis(){var A=D.asistencia,o=lisOrden();
 function lisImprimir(){var m=_lisMes;if(!lisHay()||!D.asistencia.meses[String(m)])return;if(!lisAbierto(m)){toast('🔒 Ese mes todavía no se abre.');return}
   var pa=document.getElementById('printArea');pa.innerHTML='<div class="lisImp">'+hojaLis(m)+'</div>';
   var tit=document.title;document.title='Lista de asistencias '+lisPer(m).nombre+' '+D.grupo.grado+D.grupo.letra;
-  document.body.classList.add('imprimiendo');setTimeout(function(){window.print();setTimeout(function(){document.body.classList.remove('imprimiendo');pa.innerHTML='';document.title=tit},300)},80)}
+  imprimirYLimpiar(pa,tit)}
 document.addEventListener('change',function(e){if(e.target&&e.target.id==='lisMes'){_lisMes=parseInt(e.target.value,10);render()}});
 function webCuerpoAct(q){return {tipo:'actualizacion',pagina:PAGE_ID,actualizacion:q.actualizacion,alumnos:q.alumnos,estados:q.estados,datos:q.datos||{},reabrir:q.reabrir||[]};}
 function webActualiza(q){
@@ -1609,7 +1627,7 @@ function reciboOficial(p){sheet('<div class="boleta">'+hojaRecibo(p)+'</div><div
   $('#shX').onclick=cerrar;$('#recPr').onclick=function(){imprimirRecibo(p);};pdfAyuda('recPr');/* Ladrillo830 */}
 function imprimirRecibo(p){var pa=document.getElementById('printArea');pa.innerHTML=hojaRecibo(p);
   var tit=document.title;document.title='Recibo '+(p==='DIAG'?'Diagnóstico':'Periodo '+p)+' '+D.grupo.grado+D.grupo.letra;/* Ladrillo830: el PDF sale con este nombre */
-  document.body.classList.add('imprimiendo');setTimeout(function(){window.print();setTimeout(function(){document.body.classList.remove('imprimiendo');pa.innerHTML='';document.title=tit;},300);},80);}
+  imprimirYLimpiar(pa,tit);}
 
 /* ===== Ladrillo447: ACUSE DEFINITIVO DE RESULTADOS (lo que el maestro recibe e imprime cuando el director cierra el Periodo 3) ===== */
 function acuseCard(){return '<div class="card acu-card"><div class="acu-ic">🏅</div><div class="acu-tx"><b>Acuse definitivo de resultados</b>El director ya cerró el Periodo 3. Aquí está tu acuse de que cumpliste con tus calificaciones y asistencias: imprímelo con la firma y el sello del director.</div><button class="btn verde" data-acuse="1">Ver e imprimir</button></div>';}
@@ -1645,7 +1663,7 @@ function acuseVer(){sheet('<div class="boleta">'+hojaAcuse()+'</div><div class="
   $('#shX').onclick=cerrar;$('#acuPr').onclick=function(){imprimirAcuse();};pdfAyuda('acuPr');/* Ladrillo831 */}
 function imprimirAcuse(){var pa=document.getElementById('printArea');pa.innerHTML=hojaAcuse();
   var tit=document.title;document.title='Acuse definitivo '+D.grupo.grado+D.grupo.letra;/* Ladrillo831: el PDF sale con este nombre */
-  document.body.classList.add('imprimiendo');setTimeout(function(){window.print();setTimeout(function(){document.body.classList.remove('imprimiendo');pa.innerHTML='';document.title=tit;},300);},80);}
+  imprimirYLimpiar(pa,tit);}
 document.addEventListener('click',function(e){var t=e.target.closest('[data-acuse]');if(t){e.preventDefault();acuseVer();}});
 
 /* ===== AVISO ANTES DE ENVIAR (Ladrillo 419): al enviar, ya no se pueden modificar las calificaciones ===== */
